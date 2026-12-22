@@ -292,8 +292,10 @@ test("adopt: finds a hand-made setup; replace backs it up and disables it, keep 
   }
   const dry = cliIn(h, {}, "adopt", "--dry-run");
   assert.equal(dry.status, 0, dry.stderr + dry.stdout);
-  assert.match(dry.stdout, /resumo/);
-  assert.match(dry.stdout, /aviso/);
+  // the stack has no Hermes on Windows, so it does not offer to replace Hermes jobs there
+  const hermes = process.platform !== "win32";
+  assert.equal(/resumo/.test(dry.stdout), hermes);
+  assert.equal(/aviso/.test(dry.stdout), hermes);
   assert.doesNotMatch(dry.stdout, /other/);
   assert.equal(fs.readFileSync(path.join(h, ".claude", "CLAUDE.md"), "utf8"), md, "dry-run changes nothing");
 
@@ -302,10 +304,10 @@ test("adopt: finds a hand-made setup; replace backs it up and disables it, keep 
   assert.equal(fs.readFileSync(path.join(h, ".claude", "CLAUDE.md"), "utf8"), "# Mine\nkeep\n\n# graphify\n- g\n", "only the duplicate section left");
   if (plist) assert.equal(fs.existsSync(plist), false, "replaced launchd job removed");
   const env = fs.readFileSync(path.join(h, ".config", "agentic-dev-stack", "stack.env"), "utf8");
-  assert.match(env, /^KEEP_EXISTING="combo-alert"$/m);
+  if (hermes) assert.match(env, /^KEEP_EXISTING="combo-alert"$/m);
   const backups = path.join(h, ".local", "share", "agentic-dev-stack", "backups");
   const all = fs.readdirSync(backups, { recursive: true }).map(String);
-  assert.ok(all.some((f) => f.endsWith("CLAUDE.md")) && all.some((f) => f.endsWith("jobs.json")), "originals backed up");
+  assert.ok(all.some((f) => f.endsWith("CLAUDE.md")) && (!hermes || all.some((f) => f.endsWith("jobs.json"))), "originals backed up");
 
   // kept -> the stack skips its own copy; not asked again on the next wizard run
   const { keeps } = await import("../lib/util.mjs");
@@ -767,6 +769,7 @@ test("add-project --local leaves a shared repo clean; refresh and remove detect 
 test("add-project --local: tracked AGENTS.md, untracked CLAUDE.md, a worktree and a kept file", () => {
   const main = fs.mkdtempSync(path.join(os.tmpdir(), "ads-proj-wt-"));
   git(main, "init", "-q");
+  git(main, "config", "core.autocrlf", "false");
   fs.writeFileSync(path.join(main, "AGENTS.md"), "# team agents\n");
   commitAll(main);
   const wt = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "ads-wt-")), "wt");
