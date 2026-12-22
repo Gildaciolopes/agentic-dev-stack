@@ -179,7 +179,7 @@ npx agentic-dev-stack install --all
 ```bash
 claude plugin marketplace add JuliusBrussee/caveman && claude plugin install caveman@caveman
 ```
-The plugin starts in every session on its own. Default intensity: `{"defaultMode": "ultracave"}` in `~/.config/caveman/config.json` (`caveman`, `megacave`, `ultracave` or `off`); switch per session with `/caveman`.
+The plugin starts in every session on its own. Default intensity: `{"defaultMode": "ultracave"}` in `~/.config/caveman/config.json` (`caveman`, `megacave`, `ultracave` or `off`); switch per session with `/caveman`, `/ultracave` or `/megacave`. Re-running the installer keeps your `defaultMode` unless `CAVEMAN_MODE` is set in `stack.env`. `ultracave` can only be turned on by the config or by you (the model cannot load it as a skill), so a `CLAUDE.md` rule does not activate it. An existing plugin install is not upgraded: run `claude plugin marketplace remove caveman`, then the two commands above.
 
 ### 3.2 Log in to agy
 Run `agy` once and sign in with your Google account. Confirm with `agy models`.
@@ -205,7 +205,7 @@ For each repo:
 npx agentic-dev-stack add-project ~/projects/my-app --dry-run   # preview the block that would be appended
 npx agentic-dev-stack add-project ~/projects/my-app
 ```
-From a local clone, use `node bin/cli.mjs add-project ...`. Options: `--dry-run`, `--no-docs` (skip the docs block), `--lang en|pt-BR`, `--refresh`, `--remove`.
+From a local clone, use `node bin/cli.mjs add-project ...`. Options: `--dry-run`, `--no-docs` (skip the docs block), `--lang en|pt-BR`, `--refresh`, `--remove`, `--local`.
 
 Review the **Gates** (check commands) and **Parallelization units** at the end of the project's `CLAUDE.md`: they are detected automatically from Makefile, package.json, pyproject, Cargo and go.mod.
 
@@ -226,8 +226,19 @@ Or wire it on day one and refresh after scaffolding:
 ```bash
 npx agentic-dev-stack add-project .            # day one, empty folder
 # ...scaffold, add scripts, specify init...
-npx agentic-dev-stack add-project . --refresh  # regenerates only our block; your text above and below it stays
+npx agentic-dev-stack add-project . --refresh  # regenerates only our block; your text around it and in Gates / Natural parallel units stays
 ```
+
+#### Refreshing
+`--refresh` rewrites the block but keeps what you have in **Gates** and **Natural parallel units** (only the automatic "nothing detected" line is replaced by a new detection). To re-detect a section, empty it first.
+
+The block is short on purpose: the alethe commands live in `~/.config/alethe/RECIPE.md` (Windows: `%APPDATA%\Alethe\RECIPE.md`), installed with alethe.
+
+#### Shared repositories: `--local`
+```bash
+npx agentic-dev-stack add-project ~/projects/team-app --local
+```
+Every file the command creates or changes stays out of version control through `.git/info/exclude` (never `.gitignore`), worktrees included. A `CLAUDE.md`/`AGENTS.md` already tracked by git is not touched: the block goes to `CLAUDE.local.md`. `--refresh` and `--remove` detect the mode on their own. Before writing, the command asks `git check-ignore`; a file that git would still see (for example re-included by a `!*.md` rule in `.gitignore`) is not created or changed, and the command says why. A block left in a tracked doc by an earlier wiring is reported, not edited. Because `.git/info/exclude` is shared by the worktrees of a repo, `--remove` keeps the lines another worktree still needs.
 
 #### Unwiring a project
 ```bash
@@ -235,7 +246,7 @@ npx agentic-dev-stack add-project ~/projects/my-app --remove   # add --dry-run t
 ```
 It removes our block, the alethe link, the alethe hooks in `settings.local.json` and our `.git/info/exclude` lines. A `CLAUDE.md`/`AGENTS.md` that only contained our block is deleted; anything you wrote stays.
 
-> **Versioned repos:** the block is appended to `CLAUDE.md`/`AGENTS.md`, which are usually tracked by git, so it shows up in `git status`. Commit it if your team uses the stack; skip it if it is just yours. The skill, the hook and the `.alethe/` folder are kept out of git through `.git/info/exclude`.
+> **Versioned repos:** the block is appended to `CLAUDE.md`/`AGENTS.md`, which are usually tracked by git, so it shows up in `git status`. Commit it if your team uses the stack; skip it if it is just yours. The skill, the hook and the `.alethe/` folder are kept out of git through `.git/info/exclude`. To keep the block out too, use `--local`.
 
 ### 3.5 Hermes
 See [06-hermes.md](06-hermes.md): create the Discord or Telegram bot and get your user ID. The installer asks for the token with hidden input, so it never shows on screen or in shell history.

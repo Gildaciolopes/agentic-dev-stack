@@ -42,7 +42,7 @@ EXCLUDE = re.compile(_MODELS["exclude"], re.I)
 
 
 def now():
-    return dt.datetime.now(dt.UTC)
+    return dt.datetime.now(dt.timezone.utc)
 
 
 def router_key():
@@ -164,12 +164,14 @@ def main():
     current = read_combo(conn) or []
     conn.close()
 
-    probes, alert = [], None
+    probes, alert, unprobed = [], None, []
     try:
         ids, _ = candidates(current)
         for mid in ids:
             if (now() - started).total_seconds() > BUDGET:
                 alert = f"time budget ({BUDGET // 60} min) spent; {len(ids) - len(probes)} models not probed"
+                left = {f"nvidia/{i}" for i in ids[len(probes):]}
+                unprobed = [m for m in current if m in left]
                 break
             probes.append(probe(mid, key))
             time.sleep(1.5)
@@ -178,7 +180,10 @@ def main():
 
     healthy = [p for p in probes if p["ok"] and p["tools"] and p["latency"] is not None and p["latency"] <= MAX_LATENCY]
     healthy.sort(key=lambda p: (rank(p["model"]) or 99, p["latency"]))
-    new = [p["model"] for p in healthy[:KEEP]]
+    # not probed is not unhealthy: those in the combo keep their slot, healthy ones fill the rest
+    new = [p["model"] for p in healthy[:max(KEEP - len(unprobed), 0)]]
+    if unprobed:
+        new = sorted(new + unprobed, key=lambda m: rank(m) or 99)
 
     changed = False
     if not new:

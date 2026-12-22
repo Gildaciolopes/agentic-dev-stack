@@ -10,7 +10,7 @@ import { checkForUpdate, updateNotice } from "../lib/update-check.mjs";
 import { phaseCore } from "../lib/core.mjs";
 import { phaseExtras, phaseFreeModels, phaseHermes, phaseWorkers } from "../lib/phases.mjs";
 import { uninstall } from "../lib/uninstall.mjs";
-import { newProject, wizard, writeConfig } from "../lib/wizard.mjs";
+import { forgetProjects, newProject, wizard, writeConfig } from "../lib/wizard.mjs";
 import { interactive } from "../lib/prompt.mjs";
 import { REPO, TODOS, backupLocation, has, home, loadConfig, log, p, python, readJSON } from "../lib/util.mjs";
 
@@ -22,7 +22,7 @@ Usage:
   agentic-dev-stack setup [--yes]        same; --yes accepts the recommended answers without asking
   agentic-dev-stack new [name]           create a project (optional framework + Spec Kit) already wired to the stack
   agentic-dev-stack install [phases] [--dry-run] [--config <file>]
-  agentic-dev-stack add-project <dir> [--refresh | --remove] [--dry-run] [--no-docs] [--lang en|pt-BR]
+  agentic-dev-stack add-project <dir> [--refresh | --remove] [--local] [--dry-run] [--no-docs] [--lang en|pt-BR]
   agentic-dev-stack configure-alethe [--force]
   agentic-dev-stack doctor [--fix]       check everything; --fix re-runs only what is broken
   agentic-dev-stack adopt [--dry-run]    find a setup you already run by hand (jobs, Hermes routines, CLAUDE.md
@@ -31,7 +31,9 @@ Usage:
 
 add-project:
   (default)      append the orchestration block to CLAUDE.md/AGENTS.md (never rewrites your content)
-  --refresh      regenerate only that block (re-detects gates, units, Spec Kit); run after scaffolding
+  --refresh      regenerate only that block (re-detects Spec Kit; keeps what is in Gates and Natural parallel units)
+  --local        shared repos: keep every created/changed file out of git (.git/info/exclude, never .gitignore);
+                 a tracked CLAUDE.md/AGENTS.md is not touched, the block goes to CLAUDE.local.md
   --remove       unwire the project: drop the block, the alethe link, its hooks and git-exclude lines
 
 uninstall:       removes only what the installer created/appended (backups kept); --purge also removes
@@ -59,6 +61,7 @@ function parse(argv) {
     else if (x === "--no-docs") a.noDocs = true;
     else if (x === "--refresh") a.refresh = true;
     else if (x === "--remove") a.remove = true;
+    else if (x === "--local") a.local = true;
     else if (x === "--purge") a.purge = true;
     else if (x === "--fix") a.fix = true;
     else if (x === "--yes" || x === "-y") a.yes = true;
@@ -91,7 +94,9 @@ async function main() {
     return wizard({ version: VERSION, doctor });
   }
   if (cmd === "new") return newProject({ name: a._[1], lang: a.lang });
-  const cfg = loadConfig(a.config);
+  // only commands that install something save a stack.env: read-only ones must leave a fresh machine fresh
+  const installs = !a.dryRun && ((cmd === "install" && a.phases.length > 0) || (cmd === "doctor" && a.fix));
+  const cfg = loadConfig(a.config, { noCopy: !installs });
 
   if (cmd === "install") {
     if (!a.phases.length) return console.log(HELP);
@@ -126,15 +131,18 @@ async function main() {
     console.log(`\nConfig: ${cfg.__file}\nDocs:   https://github.com/Gildaciolopes/agentic-dev-stack/tree/main/docs`);
   } else if (cmd === "add-project") {
     if (!a._[1]) throw new Error("usage: add-project <dir>");
-    if (a.remove) removeProject(a._[1], { dryRun: a.dryRun });
-    else addProject(a._[1], { dryRun: a.dryRun, noDocs: a.noDocs, refresh: a.refresh, lang: a.lang || cfg.PROJECT_DOCS_LANG || "en" });
+    if (a.remove) {
+      removeProject(a._[1], { dryRun: a.dryRun });
+      if (!a.dryRun) forgetProjects([a._[1].replace(/^~(?=$|[\\/])/, home())]); // or Update / repair wires it again
+    }
+    else addProject(a._[1], { dryRun: a.dryRun, noDocs: a.noDocs, refresh: a.refresh, local: a.local, lang: a.lang || cfg.PROJECT_DOCS_LANG || "en" });
   } else if (cmd === "configure-alethe") {
     configureAlethe(cfg, { force: a.force });
   } else if (cmd === "doctor") {
     await doctor({ fix: a.fix, cfg });
   } else if (cmd === "adopt") {
     const before = String(cfg.KEEP_EXISTING || "").split(",").map((x) => x.trim()).filter(Boolean);
-    const keep = await adoptExisting({ dryRun: a.dryRun, keep: before, all: true });
+    const keep = await adoptExisting({ dryRun: a.dryRun, keep: before, all: true, cfg });
     if (!a.dryRun && keep.join(",") !== before.join(",")) log.ok(`saved KEEP_EXISTING="${keep.join(",")}" in ${writeConfig({ KEEP_EXISTING: keep.join(",") })}`);
     if (!a.dryRun) log.info("next: npx agentic-dev-stack  ->  Update / repair (installs the stack's versions of what you replaced)");
   } else if (cmd === "uninstall") {

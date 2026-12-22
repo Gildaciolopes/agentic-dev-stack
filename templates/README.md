@@ -8,6 +8,7 @@ Copy-paste starting points. Brazilian Portuguese versions live in `templates/pt-
 | `project/CLAUDE.md` | Starter `CLAUDE.md` for your own project: stack, commands, rules, Spec Kit workflow, token economy, delegation, definition of done. Under ~150 lines. |
 | `project/AGENTS.md` | Short cross-agent mirror (Codex, OpenCode, Antigravity, Cursor) plus the alethe worker contract. |
 | `project-claude-block.md` / `project-agents-block.md` | Alethe orchestration blocks appended to existing files by `add-project`. |
+| `alethe-recipe.md` | Alethe commands the project blocks point to, installed as `<alethe config dir>/RECIPE.md`. |
 | `opencode-permissions.json`, `hermes-prompt-*.txt` | Auxiliary configs and prompts. |
 
 ## Usage

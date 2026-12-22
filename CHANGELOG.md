@@ -5,10 +5,33 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 ## [Unreleased]
 
 ### Added
+- `add-project --local` for shared repositories: everything the command creates or changes is excluded through `.git/info/exclude`, and a tracked `CLAUDE.md`/`AGENTS.md` is left alone (the block goes to `CLAUDE.local.md`).
+- `agent-model-guard`: project policy `.claude/model-policy.json` (`{"allow_opus_subagents": true}`), and agents whose own definition sets haiku or sonnet no longer need an explicit model.
+- alethe command recipe in `<alethe config dir>/RECIPE.md`, and a "depth of verification" table (by risk) in the project block.
 - Website in `site/` (Next.js): landing page with an interactive architecture diagram, docs and changelog rendered from this repo, `llms.txt`. It is not part of the npm package, and its own workflow (`.github/workflows/site.yml`) runs only when the site, docs or README change.
 
 ### Changed
+- Shorter, condition-based wording in the `builder`/`reviewer`/`scout` agents, the global block ("delegate when it pays") and the project block. An existing global block is not rewritten; project blocks update with `add-project --refresh`.
+- `add-project --refresh` keeps the content of the Gates and Natural parallel units sections, and moves text found right after the BEGIN marker above the block instead of dropping it.
+- rtk no longer filters `git diff`, `git show` and `gh pr diff` (the filtered diff hides deleted lines).
+- Pins: Spec Kit v1.5.1, RTK v1.4.0, caveman v5.1.0, graphify 0.9.131, 9Router 0.6.3. In caveman 5, `ultracave` is its own skill that only the config or the user can turn on; `defaultMode` keeps working.
 - CI runs on Node 22 and 24 (Node 20 reached end of life in April 2026); GitHub Actions bumped to `checkout@v7`, `setup-node@v7`, `setup-python@v7`, which run on Node 24.
+
+### Fixed
+- `agent-model-guard` let an explicit `model: opus` through for `scout`, `builder` and `reviewer`, and accepted a definition of theirs that sets no model.
+- `add-project --remove` keeps text the user wrote right after the BEGIN marker.
+- `install --core` overwrote the caveman `defaultMode` when `CAVEMAN_MODE` was unset, and a caveman config file alone counted as an install.
+- `add-project` could write wrong `.git/info/exclude` paths when the project path went through a symlink.
+- Backups: the first copy of a file in a run is kept (a second backup used to overwrite the original), and symlinked files are copied by content.
+- `setup --yes` works on a machine without a projects folder; the token-savers preset no longer fails when wiring projects.
+- Projects removed with `add-project --remove` or unchecked in the wizard are no longer wired again by Update / repair.
+- Read-only commands such as `doctor` no longer create `stack.env`.
+- Declining the combo alert removes its existing job, and adoption no longer offers to replace a job whose component is disabled.
+- A systemd unit that could not be disabled is kept instead of being reported as replaced.
+- OpenCode receives the 9Router API key.
+- Windows: the unsandboxed free worker now needs an explicit yes (`allow_unsandboxed` in `ADS_ANSWERS`). A pending Telegram sender is only allowed after confirmation (`telegram_allow`).
+- Digest: prompts that start with a code block are kept, and `package@version` is no longer masked as an e-mail. Curator: works on Python 3.10, and models not probed within the time budget keep their place.
+- The wizard keeps a saved summary language, and prompts no longer pile up exit listeners.
 
 ## [1.3.2] - 2026-11-15
 

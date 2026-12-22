@@ -111,7 +111,7 @@ O wizard só pergunta o que não consegue detectar, valida o que você digita (c
 | Respostas de um arquivo (CI, dotfiles) | `ADS_ANSWERS=respostas.json npx agentic-dev-stack setup` |
 | Por fases, sem perguntas | `npx agentic-dev-stack install --core --workers --free-models --extras --hermes` (ou `--all`, `--dry-run`) |
 | A partir do clone | `./install.sh --all` (macOS/Linux) · `.\install.ps1 --all` (Windows) |
-| Um projeto | `npx agentic-dev-stack add-project <pasta>` (`--refresh`, `--remove`, `--lang pt-BR`) |
+| Um projeto | `npx agentic-dev-stack add-project <pasta>` (`--refresh`, `--remove`, `--local`, `--lang pt-BR`) |
 | Já montou algo à mão | `npx agentic-dev-stack adopt` (acha jobs, rotinas do Hermes e seções do CLAUDE.md que rodariam em dobro; troque ou mantenha cada um) |
 | Conferir / consertar / desfazer | `npx agentic-dev-stack doctor [--fix]` · `npx agentic-dev-stack uninstall` |
 
