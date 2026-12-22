@@ -303,8 +303,7 @@ test("adopt: finds a hand-made setup; replace backs it up and disables it, keep 
   assert.equal(r.status, 0, r.stderr + r.stdout);
   assert.equal(fs.readFileSync(path.join(h, ".claude", "CLAUDE.md"), "utf8"), "# Mine\nkeep\n\n# graphify\n- g\n", "only the duplicate section left");
   if (plist) assert.equal(fs.existsSync(plist), false, "replaced launchd job removed");
-  const env = fs.readFileSync(path.join(h, ".config", "agentic-dev-stack", "stack.env"), "utf8");
-  if (hermes) assert.match(env, /^KEEP_EXISTING="combo-alert"$/m);
+  if (hermes) assert.match(fs.readFileSync(path.join(h, ".config", "agentic-dev-stack", "stack.env"), "utf8"), /^KEEP_EXISTING="combo-alert"$/m);
   const backups = path.join(h, ".local", "share", "agentic-dev-stack", "backups");
   const all = fs.readdirSync(backups, { recursive: true }).map(String);
   assert.ok(all.some((f) => f.endsWith("CLAUDE.md")) && (!hermes || all.some((f) => f.endsWith("jobs.json"))), "originals backed up");
