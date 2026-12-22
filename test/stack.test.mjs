@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "ads-home-"));
@@ -22,9 +22,10 @@ const { addProject, detectGates, detectUnits, removeProject } = await import("..
 const cli = (...args) => spawnSync(process.execPath, [path.join(REPO, "bin", "cli.mjs"), ...args],
   { encoding: "utf8", env: { ...process.env, ADS_HOME: HOME, ADS_SKIP_INSTALLS: "1", NO_COLOR: "1" } });
 const git = (cwd, ...a) => spawnSync("git", a, { cwd, encoding: "utf8" });
+const hookEnv = { ...process.env, HOME, USERPROFILE: HOME, CLAUDE_PROJECT_DIR: "", ALLOW_OPUS_SUBAGENT: "" };
 
 test("agent-model-guard denies Opus-bound subagents and allows cheap ones", () => {
-  const deny = (ti) => decide({ tool_input: ti }, {})?.hookSpecificOutput?.permissionDecision === "deny";
+  const deny = (ti) => decide({ tool_input: ti }, { HOME })?.hookSpecificOutput?.permissionDecision === "deny";
   assert.equal(deny({ subagent_type: "Explore" }), true);
   assert.equal(deny({}), true, "missing type defaults to general-purpose");
   assert.equal(deny({ subagent_type: "general-purpose", model: "opus" }), true);
@@ -36,10 +37,10 @@ test("agent-model-guard denies Opus-bound subagents and allows cheap ones", () =
 });
 
 test("agent-model-guard works as a real hook process (stdin -> stdout)", () => {
-  const r = spawnSync(process.execPath, [path.join(REPO, "hooks", "agent-model-guard.mjs")], { input: JSON.stringify({ tool_input: { subagent_type: "Plan" } }), encoding: "utf8" });
+  const r = spawnSync(process.execPath, [path.join(REPO, "hooks", "agent-model-guard.mjs")], { input: JSON.stringify({ tool_input: { subagent_type: "Plan" } }), encoding: "utf8", env: hookEnv });
   assert.equal(r.status, 0);
   assert.match(r.stdout, /"permissionDecision":"deny"/);
-  const ok = spawnSync(process.execPath, [path.join(REPO, "hooks", "agent-model-guard.mjs")], { input: JSON.stringify({ tool_input: { subagent_type: "builder" } }), encoding: "utf8" });
+  const ok = spawnSync(process.execPath, [path.join(REPO, "hooks", "agent-model-guard.mjs")], { input: JSON.stringify({ tool_input: { subagent_type: "builder" } }), encoding: "utf8", env: hookEnv });
   assert.equal(ok.stdout, "");
 });
 
@@ -382,13 +383,16 @@ test("digest diary drops pasted text and masks personal data", () => {
     "", "[REDACTED] ok", "APP10-446 release 1.3.0 on 2026-11-12", "look [código] now"]);
 });
 
-test("caveman counts as installed as a plugin, a skill copy or a config file", async () => {
+test("caveman counts as installed as a plugin or a skill copy, not a config file alone", async () => {
   const { cavemanInstalled } = await import("../lib/core.mjs");
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "ads-cave-"));
   const prev = process.env.ADS_HOME;
   process.env.ADS_HOME = h;
   try {
     assert.equal(cavemanInstalled(), false);
+    fs.mkdirSync(path.join(h, ".config", "caveman"), { recursive: true });
+    fs.writeFileSync(path.join(h, ".config", "caveman", "config.json"), '{"defaultMode":"ultracave"}');
+    assert.equal(cavemanInstalled(), false, "a config file alone is not an install");
     fs.mkdirSync(path.join(h, ".claude", "skills", "caveman"), { recursive: true });
     fs.writeFileSync(path.join(h, ".claude", "skills", "caveman", "SKILL.md"), "x");
     assert.equal(cavemanInstalled(), true, "skill copy");
@@ -445,4 +449,587 @@ except Exception as e:
   const [kind, secs] = r.stdout.trim().split(" ");
   assert.equal(kind, "Deadline");
   assert.ok(+secs <= 9, `took ${secs}s`);
+});
+
+// ---- regressions
+// runs ES module code in a child process (fresh module state, its own HOME)
+const inChild = (code, env) => spawnSync(process.execPath, ["--input-type=module", "-e", code], { encoding: "utf8", env: { ...process.env, NO_COLOR: "1", ...env } });
+const lib = (name) => JSON.stringify(pathToFileURL(path.join(REPO, "lib", name)).href);
+const python = ["python3", "python"].find((c) => spawnSync(c, ["--version"]).status === 0);
+const pyRun = (code, ...args) => {
+  const r = spawnSync(python, ["-I", "-c", code, ...args], { encoding: "utf8", timeout: 30_000 });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout.trim();
+};
+const envFile = (h) => path.join(h, ".config", "agentic-dev-stack", "stack.env");
+const listFile = (h) => path.join(h, ".config", "agentic-dev-stack", "projects.list");
+function repoIn(dir, name) {
+  const d = path.join(dir, name);
+  fs.mkdirSync(d, { recursive: true });
+  git(d, "init", "-q");
+  return d;
+}
+
+test("backup: the first copy of a run wins", () => {
+  const h = freshHome();
+  const r = inChild("import fs from 'node:fs'; const {backup,backupLocation} = await import(" + lib("util.mjs") + ");"
+    + "const f = process.env.ADS_HOME + '/a.md'; fs.writeFileSync(f,'original'); backup(f); fs.writeFileSync(f,'changed'); backup(f);"
+    + "console.log(fs.readFileSync(backupLocation() + '/home/a.md','utf8'))", { ADS_HOME: h });
+  assert.equal(r.stdout.trim(), "original", r.stderr);
+});
+
+test("backup: a symlinked file is copied by content, also the second time", { skip: process.platform === "win32" }, () => {
+  const h = freshHome();
+  const r = inChild("import fs from 'node:fs'; const {backup,backupLocation} = await import(" + lib("util.mjs") + ");"
+    + "const h = process.env.ADS_HOME; fs.writeFileSync(h+'/real.md','original'); fs.symlinkSync(h+'/real.md', h+'/link.md');"
+    + "backup(h+'/link.md'); backup(h+'/link.md'); fs.writeFileSync(h+'/real.md','changed'); const c = backupLocation() + '/home/link.md';"
+    + "console.log(fs.lstatSync(c).isSymbolicLink(), fs.readFileSync(c,'utf8'))", { ADS_HOME: h });
+  assert.equal(r.stdout.trim(), "false original", r.stderr);
+});
+
+test("setup --yes works on a machine without a projects folder", () => {
+  const h = freshHome();
+  const r = cliIn(h, { lang: "en", preset: "savers" }, "setup", "--yes");
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.ok(fs.existsSync(envFile(h)));
+});
+
+test("token-savers preset does not try to wire projects without alethe", () => {
+  const h = freshHome();
+  fs.rmSync(path.join(h, ".agents"), { recursive: true });
+  const pd = path.join(h, "projects");
+  const a = repoIn(pd, "a");
+  const r = cliIn(h, { lang: "en", preset: "savers", projects_dir: pd, projects: [a] }, "setup");
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.doesNotMatch(r.stdout + r.stderr, /alethe not installed/);
+  assert.match(r.stdout, /Project wiring skipped/);
+  assert.equal(fs.existsSync(listFile(h)), false);
+  const n = cliIn(h, { new_parent: path.join(h, "code"), new_scaffold: "none", new_speckit: false }, "new", "shop");
+  assert.equal(n.status, 0, n.stderr + n.stdout);
+});
+
+test("removed or unchecked projects leave projects.list", () => {
+  const h = freshHome();
+  const pd = path.join(h, "projects");
+  const a = repoIn(pd, "a"), b = repoIn(pd, "b");
+  // no worker component (nothing is cloned or probed): wiring relies on the alethe already there
+  const base = { lang: "en", preset: "custom", components: ["speckit"], projects_dir: pd };
+  assert.equal(cliIn(h, { ...base, projects: [a, b] }, "setup").status, 0);
+  const r = cliIn(h, {}, "add-project", a, "--remove");
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.equal(fs.readFileSync(listFile(h), "utf8"), b + "\n");
+  assert.equal(cliIn(h, { ...base, action: "change", projects: [a] }, "setup").status, 0);
+  assert.equal(fs.readFileSync(listFile(h), "utf8"), a + "\n");
+  assert.equal(cliIn(h, { lang: "en", action: "projects", projects: [] }, "setup").status, 0);
+  assert.equal(fs.readFileSync(listFile(h), "utf8").trim(), "");
+});
+
+test("read-only commands and new leave no stack.env behind", () => {
+  const h = freshHome();
+  for (const args of [["doctor"], ["adopt", "--dry-run"], ["install", "--core", "--dry-run"]]) {
+    const r = cliIn(h, {}, ...args);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    assert.equal(fs.existsSync(envFile(h)), false, args.join(" "));
+  }
+  assert.equal(cliIn(h, { new_parent: path.join(h, "code"), new_scaffold: "none", new_speckit: false }, "new", "x").status, 0);
+  assert.equal(fs.existsSync(envFile(h)), false, "new");
+});
+
+test("COMBO_ALERT=0 removes the existing combo-alert job", async () => {
+  const { syncComboAlert } = await import("../lib/phases.mjs");
+  const calls = [];
+  const h = (...a) => (calls.push(a.join(" ")), { code: 0 });
+  const upsert = () => calls.push("upsert");
+  syncComboAlert({ COMBO_ALERT: "0" }, "abc123", h, upsert);
+  syncComboAlert({ COMBO_ALERT: "0" }, undefined, h, upsert);
+  syncComboAlert({ COMBO_ALERT: "0", KEEP_EXISTING: "combo-alert" }, "abc123", h, upsert);
+  syncComboAlert({ COMBO_ALERT: "1" }, "abc123", h, upsert);
+  assert.deepEqual(calls, ["cron remove abc123", "upsert"]);
+});
+
+test("adopt never replaces a job whose component is disabled", async () => {
+  const { adoptExisting } = await import("../lib/adopt.mjs");
+  const { setAnswers } = await import("../lib/prompt.mjs");
+  setAnswers({ adopt_curator: "replace" });
+  const file = path.join(freshHome(), "com.me.curator.plist");
+  fs.writeFileSync(file, "mine");
+  const keep = await adoptExisting({ findings: [{ kind: "curator", where: "launchd", id: "com.me.curator", file }], cfg: { WITH_FREE_MODELS: "0" } });
+  assert.ok(fs.existsSync(file));
+  assert.deepEqual(keep, []);
+});
+
+test("adopt keeps a systemd unit that could not be disabled", { skip: process.platform === "win32" }, () => {
+  const h = freshHome();
+  const bin = path.join(h, "bin"), unit = path.join(h, "mine.service");
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, "systemctl"), "#!/bin/sh\necho 'no bus' >&2\nexit 1\n", { mode: 0o755 });
+  fs.writeFileSync(unit, "[Service]\n");
+  // answer "replace" through the answers file (non-interactive default is "keep")
+  const answers = path.join(h, "answers.json");
+  fs.writeFileSync(answers, JSON.stringify({ adopt_curator: "replace" }));
+  // live path (no ADS_HOME / ADS_SKIP_INSTALLS): HOME is the temp dir and systemctl is the fake one first in PATH
+  const r = inChild("const {adoptExisting} = await import(" + lib("adopt.mjs") + ");"
+    + "await adoptExisting({ findings: [{ kind: 'curator', where: 'systemd', id: 'mine.service', file: " + JSON.stringify(unit) + " }] })",
+  { HOME: h, ADS_HOME: "", ADS_SKIP_INSTALLS: "", ADS_ANSWERS: answers, ADS_YES: "", PATH: bin + path.delimiter + process.env.PATH });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(unit), "unit not removed");
+  assert.match(r.stdout, /failed: no bus \(kept\)/);
+});
+
+test("9Router: OpenCode gets the API key and it is never reported", async () => {
+  const { configure9Router } = await import("../lib/ninerouter.mjs");
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "ads-9r-key-"));
+  fs.mkdirSync(path.join(d, "auth"));
+  fs.writeFileSync(path.join(d, "machine-id"), "m1");
+  fs.writeFileSync(path.join(d, "auth", "cli-secret"), "s1");
+  const realFetch = globalThis.fetch;
+  process.env.NINEROUTER_DATA_DIR = d;
+  let sent;
+  globalThis.fetch = async (url, opts = {}) => {
+    if (url.includes("opencode-settings")) sent = JSON.parse(opts.body);
+    const body = url.endsWith("/api/keys") ? { keys: [{ key: "sk-test-fake", isActive: true }] }
+      : url.endsWith("/api/combos") ? { combos: [{ name: "free" }] } : { data: [] };
+    return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+  };
+  try {
+    const done = await configure9Router({});
+    assert.equal(sent.apiKey, "sk-test-fake");
+    assert.doesNotMatch(done.join("\n"), /sk-test-fake/);
+  } finally { globalThis.fetch = realFetch; delete process.env.NINEROUTER_DATA_DIR; }
+});
+
+test("Windows unsandboxed free worker and Telegram sender both default to no", async () => {
+  const { allowTelegramSender, unsandboxedChoice } = await import("../lib/wizard.mjs");
+  const { setAnswers } = await import("../lib/prompt.mjs");
+  const from = { id: 4242, first_name: "Ana", username: "ana" };
+  assert.equal(await unsandboxedChoice(["opencode"], true), 0);
+  assert.equal(await unsandboxedChoice(["agy"], true), undefined);
+  assert.equal(await unsandboxedChoice(["opencode"], false), undefined);
+  assert.equal(await allowTelegramSender(from), "");
+  setAnswers({ allow_unsandboxed: true, telegram_allow: true });
+  assert.equal(await unsandboxedChoice(["opencode"], true), 1);
+  assert.equal(await allowTelegramSender(from), "4242");
+});
+
+test("a saved English summary language stays preselected under a pt-BR UI", () => {
+  const h = freshHome();
+  fs.mkdirSync(path.dirname(envFile(h)), { recursive: true });
+  fs.writeFileSync(envFile(h), 'WIZARD_LANG="pt-BR"\nSUMMARY_LANGUAGE="English"\n');
+  const r = cliIn(h, { lang: "pt-BR", action: "change", preset: "custom", components: ["hermes"], platform: "none" }, "setup");
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.match(fs.readFileSync(envFile(h), "utf8"), /SUMMARY_LANGUAGE="English"/);
+});
+
+test("prompts do not pile up exit listeners", () => {
+  const r = inChild("process.stdin.isTTY = process.stdout.isTTY = true; process.stdin.setRawMode = () => {};"
+    + "const {confirm} = await import(" + lib("prompt.mjs") + "); const before = process.listenerCount('exit');"
+    + "for (let i = 0; i < 12; i++) { const q = confirm({ id: 'q' + i, message: 'm' }); process.stdin.emit('keypress', '\\r', { name: 'return' }); await q; }"
+    + "process.stderr.write('left=' + (process.listenerCount('exit') - before))", { ADS_ANSWERS: "", ADS_YES: "" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stderr.trim(), "left=0");
+});
+
+test("digest keeps prompts that start with a code block and does not mask package versions", () => {
+  if (!python) return;
+  const cases = ["```js\nx()\n``` why does this fail?", "bump react@18.2.0 and @types/node@22.1.0-rc.next",
+    "pnpm@9.0.0-beta.x", "mail ana.b+x@sub.empresa.com.br and joe@163.com."];
+  const out = pyRun("import json,runpy,sys; m=runpy.run_path(sys.argv[1], run_name='x'); print(json.dumps([m['prompt_text'](c) for c in json.loads(sys.argv[2])]))",
+    path.join(REPO, "scripts", "daily-digest", "collect.py"), JSON.stringify(cases));
+  assert.deepEqual(JSON.parse(out), ["[código] why does this fail?", cases[1], cases[2], "mail [personal] and [personal]."]);
+});
+
+test("curator: no datetime.UTC, and the time budget does not drop unprobed combo models", () => {
+  assert.doesNotMatch(fs.readFileSync(path.join(REPO, "scripts", "model-curator", "curate.py"), "utf8"), /\bdt\.UTC\b/);
+  if (!python) return;
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), "ads-cur-"));
+  const code = `import importlib.util,json,sqlite3,sys
+spec=importlib.util.spec_from_file_location("curate", sys.argv[1]); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+m.STATE_DIR=sys.argv[2]; m.DB=sys.argv[2]+"/db.sqlite"; m.time.sleep=lambda s: None
+c=sqlite3.connect(m.DB); c.execute("CREATE TABLE combos (name, models, updatedAt)")
+c.execute("INSERT INTO combos VALUES (?,?,?)", ("free", json.dumps(["nvidia/dead","nvidia/kept-a","nvidia/kept-b"]), "")); c.commit(); c.close()
+m.router_key=lambda: "k"; m.candidates=lambda cur: (["dead","new-1","kept-a","kept-b"], set())
+left=[2]
+def probe(mid, key):
+    left[0]-=1
+    if not left[0]: m.BUDGET=-1
+    ok=mid!="dead"
+    return {"model":"nvidia/"+mid,"ok":ok,"tools":ok,"latency":1.0,"error":None}
+m.probe=probe; m.main()`;
+  pyRun(code, path.join(REPO, "scripts", "model-curator", "curate.py"), state);
+  const s = JSON.parse(fs.readFileSync(path.join(state, "status.json"), "utf8"));
+  assert.deepEqual([...s.after].sort(), ["nvidia/kept-a", "nvidia/kept-b", "nvidia/new-1"]);
+});
+
+// ---- model policy, agent definitions, malformed input
+test("agent-model-guard: explicit opus is denied for pinned agents; definitions and project policy", () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), "ads-guard-home-"));
+  const proj = fs.mkdtempSync(path.join(os.tmpdir(), "ads-guard-proj-"));
+  const def = (root, name, model) => {
+    fs.mkdirSync(path.join(root, ".claude", "agents"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".claude", "agents", `${name}.md`), `---\nname: ${name}\n${model ? `model: ${model}\n` : ""}---\nbody\nmodel: haiku\n`);
+  };
+  const deny = (ti, env = {}) => decide({ tool_input: ti, cwd: proj }, { HOME: h, ...env })?.hookSpecificOutput?.permissionDecision === "deny";
+  for (const subagent_type of ["scout", "builder", "reviewer"]) {
+    assert.equal(deny({ subagent_type, model: "opus" }), true, `${subagent_type} + opus`);
+    assert.equal(deny({ subagent_type, model: "fable" }), true);
+  }
+  def(h, "cheap-home", "haiku");
+  def(proj, "cheap-proj", "sonnet");
+  def(proj, "big", "opus");
+  def(proj, "none", "");
+  def(proj, "shadow", "opus");
+  def(h, "shadow", "haiku");
+  def(h, "fab", "claude-fable-5");
+  assert.equal(deny({ subagent_type: "cheap-home" }), false);
+  assert.equal(deny({ subagent_type: "cheap-proj" }), false);
+  assert.equal(deny({ subagent_type: "big" }), true);
+  assert.equal(deny({ subagent_type: "none" }), true, "a model line in the body is not frontmatter");
+  assert.equal(deny({ subagent_type: "shadow" }), true, "the project definition wins over home");
+  assert.equal(deny({ subagent_type: "../agents/cheap-proj" }), true);
+  assert.equal(deny({ subagent_type: "a\\b", model: "sonnet" }), true);
+
+  const policy = path.join(proj, ".claude", "model-policy.json");
+  for (const bad of ["{oops", "null", "[]", '{"allow_opus_subagents":"true"}']) {
+    fs.writeFileSync(policy, bad);
+    assert.equal(deny({ subagent_type: "builder", model: "opus" }), true, bad);
+  }
+  fs.writeFileSync(policy, '{"allow_opus_subagents": true}');
+  assert.equal(deny({ subagent_type: "builder", model: "opus" }), false);
+  assert.equal(deny({ subagent_type: "big" }), false);
+  assert.equal(deny({ subagent_type: "none" }), true, "a definition without a model inherits the session model");
+  assert.equal(deny({ subagent_type: "none" }, { CLAUDE_CODE_SUBAGENT_MODEL: "sonnet" }), false);
+  assert.equal(deny({ subagent_type: "general-purpose" }, { CLAUDE_CODE_SUBAGENT_MODEL: "sonnet" }), false);
+  assert.equal(deny({ subagent_type: "fab" }), true);
+  assert.equal(deny({ subagent_type: "general-purpose", model: "fable" }), true);
+  assert.equal(deny({ subagent_type: "fork" }), true);
+  assert.equal(deny({ subagent_type: "builder", model: "opus" }, { CLAUDE_PROJECT_DIR: h }), true, "CLAUDE_PROJECT_DIR wins over cwd");
+  // unreadable definition (a directory) and odd input never throw
+  fs.mkdirSync(path.join(proj, ".claude", "agents", "weird.md"));
+  assert.doesNotThrow(() => decide({ tool_input: { subagent_type: "weird" }, cwd: 42 }, { HOME: h }));
+  assert.doesNotThrow(() => decide(null, { HOME: h }));
+});
+
+test("add-project --refresh keeps the Gates and units the user wrote (EN, PT, older blocks)", () => {
+  for (const [lang, gates, units] of [["en", "Gates (checks that accept a worker's output)", "Natural parallel units"],
+    ["pt-BR", "Gates (checks que aceitam o trabalho de um worker)", "Unidades naturais de paralelização"]]) {
+    const proj = fs.mkdtempSync(path.join(os.tmpdir(), "ads-proj-keep-"));
+    git(proj, "init", "-q");
+    fs.writeFileSync(path.join(proj, "package.json"), JSON.stringify({ scripts: { test: "x" } }));
+    // an older block: command list right after the units
+    fs.writeFileSync(path.join(proj, "CLAUDE.md"), [
+      "# mine", "<!-- BEGIN ALETHE ORCHESTRATION -->", "old intro", `### ${gates}`, "- `make mine` costs $& $1", "```bash", "# not a heading", "make mine", "```",
+      "#### detail", "kept too", "", `### ${units}`, "- billing is one unit", "", "### Commands (the user does not need to remember them; you run them)", "old commands", "<!-- END ALETHE ORCHESTRATION -->", "after", ""].join("\n"));
+    addProject(proj, { refresh: true, lang });
+    addProject(proj, { refresh: true, lang });
+    const md = fs.readFileSync(path.join(proj, "CLAUDE.md"), "utf8");
+    assert.ok(md.includes("- `make mine` costs $& $1\n```bash\n# not a heading\nmake mine\n```\n#### detail\nkept too"), md);
+    assert.match(md, /- billing is one unit/);
+    assert.doesNotMatch(md, /old commands|old intro|npm run test/);
+    assert.match(md, /RECIPE\.md/);
+    assert.equal(md.match(/BEGIN ALETHE/g).length, 1);
+    assert.ok(md.startsWith("# mine\n") && md.endsWith("after\n"));
+  }
+});
+
+const commitAll = (d) => { git(d, "add", "-A"); git(d, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "init"); };
+const status = (d) => git(d, "status", "--porcelain", "--untracked-files=all").stdout;
+
+test("add-project --local leaves a shared repo clean; refresh and remove detect the mode", () => {
+  const proj = fs.mkdtempSync(path.join(os.tmpdir(), "ads-proj-local-"));
+  git(proj, "init", "-q");
+  fs.writeFileSync(path.join(proj, "CLAUDE.md"), "# team rules\n");
+  fs.writeFileSync(path.join(proj, ".gitignore"), "node_modules\n");
+  commitAll(proj);
+  const read = (f) => fs.readFileSync(path.join(proj, f), "utf8");
+  const exclude = () => read(".git/info/exclude");
+  const before = exclude();
+  addProject(proj, { local: true });
+  assert.equal(status(proj), "");
+  assert.equal(read("CLAUDE.md"), "# team rules\n");
+  assert.equal(read(".gitignore"), "node_modules\n");
+  assert.match(read("CLAUDE.local.md"), /BEGIN ALETHE ORCHESTRATION/);
+  assert.ok(fs.existsSync(path.join(proj, "AGENTS.md")));
+
+  fs.writeFileSync(path.join(proj, "CLAUDE.local.md"), read("CLAUDE.local.md").replace(/### Natural parallel units\n[^\n]*/, "### Natural parallel units\n- mine only"));
+  addProject(proj, { refresh: true }); // no --local: detected
+  assert.match(read("CLAUDE.local.md"), /- mine only/);
+  assert.equal(read("CLAUDE.md"), "# team rules\n");
+  assert.equal(status(proj), "");
+
+  removeProject(proj, {});
+  assert.equal(fs.existsSync(path.join(proj, "CLAUDE.local.md")), false);
+  assert.equal(fs.existsSync(path.join(proj, "AGENTS.md")), false);
+  assert.equal(read("CLAUDE.md"), "# team rules\n");
+  assert.equal(status(proj), "");
+  assert.equal(exclude().trim(), before.trim());
+});
+
+test("add-project --local: tracked AGENTS.md, untracked CLAUDE.md, a worktree and a kept file", () => {
+  const main = fs.mkdtempSync(path.join(os.tmpdir(), "ads-proj-wt-"));
+  git(main, "init", "-q");
+  fs.writeFileSync(path.join(main, "AGENTS.md"), "# team agents\n");
+  commitAll(main);
+  const wt = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "ads-wt-")), "wt");
+  git(main, "worktree", "add", "-q", wt);
+  addProject(wt, { local: true });
+  assert.equal(status(wt), "");
+  assert.equal(fs.readFileSync(path.join(wt, "AGENTS.md"), "utf8"), "# team agents\n");
+  assert.match(fs.readFileSync(path.join(wt, "CLAUDE.local.md"), "utf8"), /Agents and orchestration/);
+  assert.match(fs.readFileSync(path.join(wt, "CLAUDE.md"), "utf8"), /Who does what/);
+  // notes the user added keep the file alive after --remove, so it stays excluded
+  fs.appendFileSync(path.join(wt, "CLAUDE.md"), "\nprivate notes\n");
+  removeProject(wt, {});
+  assert.match(fs.readFileSync(path.join(wt, "CLAUDE.md"), "utf8"), /private notes/);
+  assert.equal(status(wt), "");
+});
+
+test("add-project --local through the CLI, both docs tracked", () => {
+  const proj = fs.mkdtempSync(path.join(os.tmpdir(), "ads-proj-cli-"));
+  git(proj, "init", "-q");
+  for (const f of ["CLAUDE.md", "AGENTS.md"]) fs.writeFileSync(path.join(proj, f), "# team\n");
+  commitAll(proj);
+  const h = freshHome();
+  const r = cliIn(h, {}, "add-project", proj, "--local");
+  assert.equal(r.status, 0, r.stderr + r.stdout);
+  assert.equal(status(proj), "");
+  assert.equal(fs.readFileSync(path.join(proj, "CLAUDE.local.md"), "utf8").match(/BEGIN ALETHE/g).length, 1);
+  assert.ok(fs.existsSync(path.join(h, ".config", "alethe", "RECIPE.md")) || process.platform === "win32");
+});
+
+test("rtk exclude_commands: added without losing values, idempotent, backed up", async () => {
+  const { addRtkExcludes, excludeRtkDiffs, RTK_EXCLUDES } = await import("../lib/core.mjs");
+  const [a, b] = RTK_EXCLUDES.map((x) => JSON.stringify(x));
+  assert.equal(a, '"^git( -C \\\\S+)? (diff|show)"');
+  assert.equal(addRtkExcludes(""), `[hooks]\nexclude_commands = [${a}, ${b}]\n`);
+  assert.equal(addRtkExcludes("[tee]\nx = 1"), `[tee]\nx = 1\n\n[hooks]\nexclude_commands = [${a}, ${b}]\n`);
+  assert.equal(addRtkExcludes("[hooks]\nother = 1\n"), `[hooks]\nexclude_commands = [${a}, ${b}]\nother = 1\n`);
+  assert.equal(addRtkExcludes('[hooks]\nexclude_commands = []\n'), `[hooks]\nexclude_commands = [${a}, ${b}]\n`);
+  const multi = '# mine\n[hooks] # h\nexclude_commands = [\n  "curl", # ] not the end\n  \'gh pr diff\',\n]\n\n[filters]\nignore_dirs = [\n  ["x"],\n]\n';
+  const out = addRtkExcludes(multi);
+  assert.equal(out, multi.replace("exclude_commands = [", `exclude_commands = [${a}, `));
+  assert.equal(addRtkExcludes(out), out);
+  for (const odd of ["hooks.exclude_commands = []\n", "hooks = { }\n", "[hooks]\nexclude_commands = 1\n", '[hooks]\nexclude_commands = ["a\n']) assert.equal(addRtkExcludes(odd), null, odd);
+
+  const f = path.join(HOME, "rtk-test", "config.toml");
+  excludeRtkDiffs(f);
+  fs.writeFileSync(f, '[hooks]\nexclude_commands = ["curl"]\n');
+  excludeRtkDiffs(f);
+  const once = fs.readFileSync(f, "utf8");
+  excludeRtkDiffs(f);
+  assert.equal(fs.readFileSync(f, "utf8"), once);
+  assert.match(once, /"curl"\]/);
+  const backups = fs.readdirSync(path.join(HOME, ".local", "share", "agentic-dev-stack", "backups"), { recursive: true }).map(String);
+  assert.ok(backups.some((x) => x.endsWith(path.join("rtk-test", "config.toml"))));
+});
+
+test("install --core keeps the user's caveman defaultMode unless CAVEMAN_MODE is set", () => {
+  const h = freshHome();
+  const cfgFile = path.join(h, ".config", "agentic-dev-stack", "stack.env");
+  const mode = path.join(h, ".config", "caveman", "config.json");
+  fs.mkdirSync(path.dirname(cfgFile), { recursive: true });
+  fs.mkdirSync(path.dirname(mode), { recursive: true });
+  const run = (env) => {
+    fs.writeFileSync(cfgFile, "WITH_SPECKIT=0\nWITH_GRAPHIFY=0\n" + env);
+    const r = cliIn(h, {}, "install", "--core");
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    return JSON.parse(fs.readFileSync(mode, "utf8")).defaultMode;
+  };
+  assert.equal(run(""), "caveman", "no config yet");
+  fs.writeFileSync(mode, '{"defaultMode":"off"}');
+  assert.equal(run(""), "off");
+  assert.equal(run('CAVEMAN_MODE="ultracave"\n'), "ultracave");
+});
+
+test("alethe recipe: installed with a backup when it differs; uninstall removes only an unedited one", async () => {
+  const { installRecipe, recipeFile, recipeSource } = await import("../lib/alethe.mjs");
+  const h = freshHome();
+  const prev = process.env.ADS_HOME;
+  process.env.ADS_HOME = h;
+  try {
+    installRecipe("en");
+    const f = recipeFile();
+    assert.equal(fs.readFileSync(f, "utf8"), fs.readFileSync(recipeSource("en"), "utf8"));
+    installRecipe("pt-BR");
+    assert.match(fs.readFileSync(f, "utf8"), /Receita alethe/);
+    fs.writeFileSync(f, "mine");
+    const kept = cliIn(h, {}, "uninstall");
+    assert.equal(kept.status, 0, kept.stderr + kept.stdout);
+    assert.equal(fs.readFileSync(f, "utf8"), "mine");
+    installRecipe("en");
+    cliIn(h, {}, "uninstall");
+    assert.equal(fs.existsSync(f), false);
+  } finally { process.env.ADS_HOME = prev; }
+});
+
+// ---- review findings
+const newRepo = (prefix) => { const d = fs.mkdtempSync(path.join(os.tmpdir(), prefix)); git(d, "init", "-q"); return d; };
+const addWorktree = (main) => { const wt = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "ads-wt-")), "wt"); git(main, "worktree", "add", "-q", wt); return wt; };
+const text = (d, f) => fs.readFileSync(path.join(d, f), "utf8");
+const logged = (fn) => {
+  const out = [], orig = console.log;
+  console.log = (s) => out.push(String(s));
+  try { fn(); } finally { console.log = orig; }
+  return out.join("\n");
+};
+
+test("add-project --remove in one worktree keeps the shared exclude lines the main checkout needs", () => {
+  const main = newRepo("ads-shared-");
+  fs.writeFileSync(path.join(main, "CLAUDE.md"), "# team\n");
+  commitAll(main);
+  addProject(main, { local: true });
+  const wt = addWorktree(main);
+  removeProject(wt, {}); // never wired
+  assert.equal(status(main), "");
+  addProject(wt, { local: true });
+  removeProject(wt, {});
+  assert.equal(status(main), "");
+  assert.equal(status(wt), "");
+  addProject(main, { refresh: true });
+  assert.equal(text(main, "CLAUDE.md"), "# team\n", "still in --local mode");
+  removeProject(main, {});
+  assert.doesNotMatch(text(main, ".git/info/exclude"), /agentic-dev-stack|alethe|CLAUDE|AGENTS/);
+});
+
+test("add-project --local treats a tracked claude.md/agents.md as tracked on a case-insensitive filesystem", (t) => {
+  const proj = newRepo("ads-case-");
+  for (const f of ["claude.md", "agents.md"]) fs.writeFileSync(path.join(proj, f), "# team\n");
+  if (!fs.existsSync(path.join(proj, "CLAUDE.md"))) return t.skip("case-sensitive filesystem");
+  commitAll(proj);
+  addProject(proj, { local: true });
+  assert.equal(text(proj, "claude.md"), "# team\n");
+  assert.equal(text(proj, "agents.md"), "# team\n");
+  assert.equal(status(proj), "");
+});
+
+test("add-project writes only the full block when CLAUDE.md and AGENTS.md are one file", { skip: process.platform === "win32" }, () => {
+  for (const [link, to] of [["CLAUDE.md", "AGENTS.md"], ["AGENTS.md", "CLAUDE.md"]]) {
+    const proj = newRepo("ads-link-");
+    fs.writeFileSync(path.join(proj, to), "# mine\n");
+    fs.symlinkSync(to, path.join(proj, link));
+    for (const refresh of [false, true, true]) addProject(proj, { refresh });
+    assert.match(text(proj, to), /### Gates/, link);
+    assert.equal(text(proj, to).match(/BEGIN ALETHE/g).length, 1);
+  }
+});
+
+test("agent-model-guard with the policy: a generic agent without a model needs a safe default", () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), "ads-g4-")), proj = fs.mkdtempSync(path.join(os.tmpdir(), "ads-g4p-"));
+  fs.mkdirSync(path.join(proj, ".claude", "agents"), { recursive: true });
+  fs.writeFileSync(path.join(proj, ".claude", "model-policy.json"), '{"allow_opus_subagents": true}');
+  fs.writeFileSync(path.join(proj, ".claude", "agents", "big.md"), "---\nmodel: opus\n---\n");
+  const deny = (subagent_type, sub) => decide({ tool_input: { subagent_type }, cwd: proj }, { HOME: h, CLAUDE_CODE_SUBAGENT_MODEL: sub }) !== null;
+  for (const sub of [undefined, "", "inherit", "fable", "claude-fable-5"]) assert.equal(deny("general-purpose", sub), true, String(sub));
+  for (const sub of ["haiku", "sonnet", "opus", "claude-opus-5-6"]) assert.equal(deny("general-purpose", sub), false, sub);
+  assert.equal(deny("Explore", "sonnet"), true);
+  assert.equal(deny("Plan", "sonnet"), true);
+  assert.equal(deny("big"), false);
+  assert.equal(deny("builder"), false);
+});
+
+test("agent-model-guard without the policy checks the definition of scout/builder/reviewer", () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), "ads-g5-")), proj = fs.mkdtempSync(path.join(os.tmpdir(), "ads-g5p-"));
+  const def = (root, name, model) => {
+    fs.mkdirSync(path.join(root, ".claude", "agents"), { recursive: true });
+    fs.writeFileSync(path.join(root, ".claude", "agents", `${name}.md`), `---\nmodel: ${model}\n---\n`);
+  };
+  const deny = (subagent_type) => decide({ tool_input: { subagent_type }, cwd: proj }, { HOME: h }) !== null;
+  assert.equal(deny("builder"), false, "no definition");
+  def(h, "builder", "sonnet");
+  def(h, "scout", "inherit");
+  def(h, "reviewer", "claude-fable-5");
+  assert.equal(deny("builder"), false);
+  assert.equal(deny("scout"), true);
+  assert.equal(deny("reviewer"), true);
+  def(proj, "builder", "opus");
+  assert.equal(deny("builder"), true, "project definition wins");
+});
+
+test("add-project --local escapes glob characters and writes nothing git would not ignore", () => {
+  const repo = newRepo("ads-glob-");
+  const sub = path.join(repo, "app[x]");
+  fs.mkdirSync(sub);
+  fs.writeFileSync(path.join(repo, "keep"), "x");
+  commitAll(repo);
+  addProject(sub, { local: true });
+  assert.equal(status(repo), "");
+  assert.ok(fs.existsSync(path.join(sub, "CLAUDE.md")));
+  removeProject(sub, {});
+  assert.doesNotMatch(text(repo, ".git/info/exclude"), /app/);
+
+  const neg = newRepo("ads-neg-");
+  fs.writeFileSync(path.join(neg, ".gitignore"), "!*.md\n");
+  commitAll(neg);
+  const out = logged(() => addProject(neg, { local: true }));
+  for (const f of ["CLAUDE.md", "AGENTS.md", "CLAUDE.local.md"]) assert.equal(fs.existsSync(path.join(neg, f)), false, f);
+  assert.match(out, /CLAUDE\.md: not created or changed.*!\*\.md/);
+  assert.equal(status(neg), "");
+});
+
+test("add-project --local warns about a block left in a tracked doc, on wiring and on --remove", () => {
+  const proj = newRepo("ads-old-");
+  fs.writeFileSync(path.join(proj, "CLAUDE.md"), "# team\n");
+  commitAll(proj);
+  addProject(proj, {});
+  const before = text(proj, "CLAUDE.md");
+  const warn = /CLAUDE\.md: tracked by git and still holds an orchestration block/;
+  assert.match(logged(() => addProject(proj, { local: true })), warn);
+  assert.match(logged(() => removeProject(proj, {})), warn);
+  assert.equal(text(proj, "CLAUDE.md"), before);
+});
+
+test("add-project --refresh keeps headings the user adds inside Gates and units", () => {
+  const proj = newRepo("ads-head-");
+  addProject(proj, {});
+  const f = path.join(proj, "CLAUDE.md");
+  fs.writeFileSync(f, text(proj, "CLAUDE.md")
+    .replace(/(### Gates[^\n]*\n)[^\n]*/, "$1- a\n## Backend\n- b\n### Frontend\n- c")
+    .replace(/(### Natural parallel units\n)[^\n]*/, "$1- d\n### Infra\n- e"));
+  for (const lang of ["en", "pt-BR", "en"]) addProject(proj, { refresh: true, lang });
+  const md = text(proj, "CLAUDE.md");
+  assert.match(md, /- a\n## Backend\n- b\n### Frontend\n- c\n\n### Natural parallel units\n- d\n### Infra\n- e\n\n### Rules/);
+  assert.equal(md.match(/### Rules/g).length, 1);
+});
+
+test("add-project --refresh moves user text found right after BEGIN above the block", () => {
+  const proj = newRepo("ads-prelude-");
+  addProject(proj, {});
+  const f = path.join(proj, "CLAUDE.md"), begin = "<!-- BEGIN ALETHE ORCHESTRATION -->";
+  fs.writeFileSync(f, text(proj, "CLAUDE.md").replace(begin, () => `${begin}\n- decision 1\n## Mine\n- decision 2`));
+  for (let i = 0; i < 2; i++) addProject(proj, { refresh: true });
+  const md = text(proj, "CLAUDE.md");
+  assert.ok(md.includes(`- decision 1\n## Mine\n- decision 2\n\n${begin}\n## Multi-agent`), md);
+  assert.equal(md.split("decision 1").length, 2);
+});
+
+test("add-project --remove keeps user text found right after BEGIN", () => {
+  const proj = newRepo("ads-prelude-rm-");
+  addProject(proj, {});
+  const f = path.join(proj, "CLAUDE.md"), begin = "<!-- BEGIN ALETHE ORCHESTRATION -->";
+  fs.writeFileSync(f, text(proj, "CLAUDE.md").replace(begin, () => `${begin}\n- decision 1\n## Mine\n- costs $& 5`));
+  removeProject(proj, { dryRun: true });
+  assert.ok(text(proj, "CLAUDE.md").includes(begin));
+  removeProject(proj, {});
+  const md = text(proj, "CLAUDE.md");
+  assert.ok(md.includes("- decision 1\n## Mine\n- costs $& 5"), md);
+  assert.doesNotMatch(md, /ALETHE ORCHESTRATION|Multi-agent orchestration/);
+});
+
+test("guard: a stack agent defined without a model needs a cheap default subagent model", () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), "ads-nomodel-"));
+  fs.mkdirSync(path.join(h, ".claude", "agents"), { recursive: true });
+  fs.writeFileSync(path.join(h, ".claude", "agents", "builder.md"), "---\nname: builder\n---\nx\n");
+  const ask = (env = {}) => decide({ tool_input: { subagent_type: "builder" }, cwd: h }, { HOME: h, ...env });
+  assert.notEqual(ask(), null);
+  assert.equal(ask({ CLAUDE_CODE_SUBAGENT_MODEL: "sonnet" }), null);
+});
+
+test("rtk config: quoted table headers bound [hooks]; [\"hooks\"] is not duplicated", async () => {
+  const { addRtkExcludes, RTK_EXCLUDES } = await import("../lib/core.mjs");
+  const ours = RTK_EXCLUDES.map((x) => JSON.stringify(x)).join(", ");
+  const other = '[hooks]\nx = 1\n\n[tools."a b"]\nexclude_commands = ["keep"]\n';
+  assert.equal(addRtkExcludes(other), other.replace("[hooks]\n", `[hooks]\nexclude_commands = [${ours}]\n`));
+  for (const h of ['["hooks"]', "['hooks']"]) {
+    assert.equal(addRtkExcludes(`${h}\nexclude_commands = []\n`), `${h}\nexclude_commands = [${ours}]\n`);
+  }
+  for (const odd of ["[[hooks]]\n", '"hooks".exclude_commands = []\n', '[a]\nb = """\n[hooks]\n"""\n']) assert.equal(addRtkExcludes(odd), null, odd);
 });

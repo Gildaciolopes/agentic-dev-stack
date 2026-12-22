@@ -64,8 +64,13 @@ Use quando a unidade precisa do contexto da conversa ou é rápida. Para várias
 ### agent-model-guard (hook)
 `PreToolUse` no tool `Agent`, escrito em Node (`hooks/agent-model-guard.mjs`) e registrado como `node "~/.claude/hooks/agent-model-guard.mjs"`. Os tipos genéricos de subagente (`general-purpose`, `Explore`, `Plan`) **herdam o modelo da sessão**, ou seja, rodam em Opus sem você perceber. Num caso real, 18 de 26 subagentes lançados rodaram em Opus mesmo com o CLAUDE.md mandando o contrário. O hook nega:
 - tipo genérico sem `model: "haiku"`/`"sonnet"`;
-- qualquer `model: "opus"`/`"fable"` explícito;
-- `fork` (sempre herda o lead).
+- qualquer `model: "opus"`/`"fable"` explícito, inclusive em `scout`/`builder`/`reviewer`;
+- `fork` (sempre herda o lead);
+- nomes de agente com separador de caminho.
+
+Um agente cuja própria definição (`.claude/agents/<nome>.md` no projeto, depois na sua home) declara `model: haiku` ou `sonnet` passa sem modelo explícito. Um projeto que quer subagentes Opus cria `.claude/model-policy.json` com `{"allow_opus_subagents": true}`: ali o `opus` explícito passa, e também a chamada sem modelo quando a definição diz haiku, sonnet ou opus. Agente genérico sem modelo na chamada nem na definição só passa se `CLAUDE_CODE_SUBAGENT_MODEL` for haiku, sonnet ou opus; `Explore` e `Plan` ignoram essa variável e precisam de modelo explícito. Fable e fork seguem negados.
+
+Sem a política, uma definição de `scout`/`builder`/`reviewer` que diga opus, fable ou inherit também é negada.
 
 A mensagem de negação ensina o caminho certo. Para fixar outros agentes com modelo próprio, liste-os em `AGENT_GUARD_ALLOW`. Para uma exceção deliberada, abra o claude com `ALLOW_OPUS_SUBAGENT=1`. Complemento: `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` no `settings.json` faz quem não informar modelo cair no Sonnet. Atenção: esse env **não** afeta Explore/Plan sem `_FORCE`, e é por isso que o hook existe.
 
@@ -110,10 +115,10 @@ Fluxo spec-driven ([github/spec-kit](https://github.com/github/spec-kit)): `spec
 Gera um grafo de conhecimento do código (`graphify-out/`). Scouts consultam `graphify query "..."` antes de grep, o que significa muito menos leitura.
 
 ### RTK (Rust Token Killer)
-Hook `PreToolUse(Bash)` que reescreve `git status` → `rtk git status` e comprime a saída (remove ruído de git, ls, testes, docker). Transparente. Medido em uso real: 15–30% menos tokens de entrada. `rtk gain` mostra a economia.
+Hook `PreToolUse(Bash)` que reescreve `git status` → `rtk git status` e comprime a saída (remove ruído de git, ls, testes, docker). Transparente. O instalador adiciona `git diff`/`git show` e `gh pr diff` ao `[hooks] exclude_commands` do `config.toml` do rtk, porque o diff filtrado esconde de quem revisa as linhas removidas. Medido em uso real: 15–30% menos tokens de entrada. `rtk gain` mostra a economia.
 
 ### caveman
-Skill/plugin que faz o modelo responder sem enrolação (`/caveman ultra`). Corta tokens de saída e, mais importante, o contexto que é relido a cada turno. Vale só para respostas ao usuário; briefs, código e commits ficam normais.
+Skill/plugin que faz o modelo responder sem enrolação (`/caveman`, `/ultracave`, `/megacave`; o modo padrão fica em `~/.config/caveman/config.json`). Corta tokens de saída e, mais importante, o contexto que é relido a cada turno. Vale só para respostas ao usuário; briefs, código e commits ficam normais.
 
 ### Headroom (opcional)
 Proxy entre o Claude Code e a API que comprime o contexto inteiro (histórico, arquivos lidos, saídas de ferramenta). Mais economia, mas **perde fidelidade** em detalhes. Recomendação: só em sessões de leitura pesada (`headroom wrap claude`), não para implementar. Telemetria desligada pelo instalador.

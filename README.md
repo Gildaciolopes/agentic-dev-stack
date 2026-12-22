@@ -111,7 +111,7 @@ The wizard asks only what it cannot detect, verifies what you type (NVIDIA key, 
 | Answers from a file (CI, dotfiles) | `ADS_ANSWERS=answers.json npx agentic-dev-stack setup` |
 | By phase, no questions | `npx agentic-dev-stack install --core --workers --free-models --extras --hermes` (or `--all`, `--dry-run`) |
 | From a clone | `./install.sh --all` (macOS/Linux) · `.\install.ps1 --all` (Windows) |
-| One project | `npx agentic-dev-stack add-project <dir>` (`--refresh`, `--remove`, `--lang pt-BR`) |
+| One project | `npx agentic-dev-stack add-project <dir>` (`--refresh`, `--remove`, `--local`, `--lang pt-BR`) |
 | Already set something up by hand | `npx agentic-dev-stack adopt` (finds jobs, Hermes routines and CLAUDE.md sections that would run twice; replace or keep each) |
 | Check / repair / undo | `npx agentic-dev-stack doctor [--fix]` · `npx agentic-dev-stack uninstall` |
 

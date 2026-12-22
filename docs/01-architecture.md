@@ -77,8 +77,13 @@ Use them when the unit needs conversation context or is quick. For several units
 ### agent-model-guard (hook)
 A `PreToolUse` hook on the `Agent` tool, implemented in Node (`hooks/agent-model-guard.mjs`) and registered as `node "~/.claude/hooks/agent-model-guard.mjs"`. Generic subagent types (`general-purpose`, `Explore`, `Plan`) **inherit the session model**, meaning they silently run on Opus. In one real case, 18 of 26 launched subagents ran on Opus even though CLAUDE.md said otherwise. The hook denies:
 - a generic type without `model: "haiku"`/`"sonnet"`;
-- any explicit `model: "opus"`/`"fable"`;
-- `fork` (it always inherits the lead).
+- any explicit `model: "opus"`/`"fable"`, `scout`/`builder`/`reviewer` included;
+- `fork` (it always inherits the lead);
+- agent names with path separators.
+
+An agent whose own definition (`.claude/agents/<name>.md` in the project, then in your home folder) sets `model: haiku` or `sonnet` is allowed without an explicit model. A project that wants Opus subagents adds `.claude/model-policy.json` with `{"allow_opus_subagents": true}`: there, explicit `opus` passes, and so does a call without a model when the definition says haiku, sonnet or opus. A generic agent with no model and no model in a definition passes only if `CLAUDE_CODE_SUBAGENT_MODEL` is haiku, sonnet or opus; `Explore` and `Plan` ignore that variable, so they need an explicit model. Fable and fork stay denied.
+
+Without the policy, a `scout`/`builder`/`reviewer` definition that says opus, fable or inherit is denied too.
 
 The denial message teaches the right call. To pin extra agent names to their own models, list them in `AGENT_GUARD_ALLOW`. For a deliberate exception, start claude with `ALLOW_OPUS_SUBAGENT=1`. As a complement, `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` in `settings.json` makes calls without a model fall back to Sonnet. Note: that env var does **not** affect Explore/Plan unless forced, which is why the hook exists.
 
@@ -123,10 +128,10 @@ A spec-driven workflow ([github/spec-kit](https://github.com/github/spec-kit)): 
 Builds a knowledge graph of the code (`graphify-out/`). Scouts run `graphify query "..."` before grep, which means far less reading.
 
 ### RTK (Rust Token Killer)
-A `PreToolUse(Bash)` hook that rewrites `git status` to `rtk git status` and compresses the output (strips noise from git, ls, tests, docker). Transparent. Measured in real use: 15-30% fewer input tokens. `rtk gain` shows the savings.
+A `PreToolUse(Bash)` hook that rewrites `git status` to `rtk git status` and compresses the output (strips noise from git, ls, tests, docker). Transparent. The installer adds `git diff`/`git show` and `gh pr diff` to `[hooks] exclude_commands` in rtk's `config.toml`, because a filtered diff hides deleted lines from whoever reviews it. Measured in real use: 15-30% fewer input tokens. `rtk gain` shows the savings.
 
 ### caveman
-A skill/plugin that makes the model answer without fluff (`/caveman ultra`). It cuts output tokens and, more importantly, the context that gets re-read every turn. It applies to replies to the user only; briefs, code and commits stay normal.
+A skill/plugin that makes the model answer without fluff (`/caveman`, `/ultracave`, `/megacave`; the default mode lives in `~/.config/caveman/config.json`). It cuts output tokens and, more importantly, the context that gets re-read every turn. It applies to replies to the user only; briefs, code and commits stay normal.
 
 ### Headroom (optional)
 A proxy between Claude Code and the API that compresses the entire context (history, file reads, tool output). More savings, but it **loses fidelity** on details. Recommendation: only for read-heavy sessions (`headroom wrap claude`), not for implementing. Telemetry is turned off by the installer.

@@ -34,7 +34,7 @@ When a new version is out, any command prints `Update available x → y` (checke
 
 Third-party tools (Spec Kit, RTK, caveman, graphify, 9Router) are installed at the versions in [config/versions.json](../config/versions.json), never from a moving branch. A weekly workflow opens a PR when a newer release, at least 3 days old, exists; it is merged by a person. To try another version on your machine only: `PIN_SPECKIT=v1.5.0` (or `PIN_RTK`, `PIN_CAVEMAN`, `PIN_GRAPHIFY`, `PIN_NINEROUTER`) in `stack.env`.
 
-Release notes: [CHANGELOG.md](../CHANGELOG.md). `--refresh` rewrites only the text between the `ALETHE ORCHESTRATION` markers, so your own notes in `CLAUDE.md` survive.
+Release notes: [CHANGELOG.md](../CHANGELOG.md). `--refresh` rewrites only the text between the `ALETHE ORCHESTRATION` markers, so your own notes in `CLAUDE.md` survive, and it keeps what you have in Gates and Natural parallel units. Add `--local` for shared repositories (see [02-installation.md](02-installation.md)).
 
 ## Move to another PC
 
