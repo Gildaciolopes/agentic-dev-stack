@@ -31,12 +31,12 @@ Pior: o 9Router **não pula para o próximo modelo em erro 410/404**, só em lim
 
 1. Busca `https://integrate.api.nvidia.com/v1/models` (público).
 2. Filtra os candidatos: descarta embed, rerank, safety, vision, nano, modelos pequenos; aceita famílias conhecidas e boas (a lista está no `models.json`, ao lado do script: Nemotron 3, Kimi K2/K3, GLM 5, DeepSeek V4, Qwen 3/4, Step 5, MiniMax M3, Mistral Large, GPT-OSS 120B, Llama 4 e outras).
-3. Testa até 14 (dois pedidos cada, respeitando o limite de 40 req/min):
+3. Testa até 14, mais os que já estão no combo (dois pedidos cada, em ritmo abaixo do limite de 40 req/min):
    - `"Reply with exactly: OK"`: responde?
    - um pedido com tool `get_time`: **chama a ferramenta?** (sem isso o OpenCode não funciona)
    - latência máxima ≤ 30s
 4. Ordena por família (qualidade) e latência; grava os **4 melhores** no combo direto no SQLite do 9Router (`~/.9router/db/data.sqlite`, tabela `combos`), depois de um backup (guarda os 20 últimos).
-5. Se nenhuma família conhecida passar, sonda os outros modelos de chat do catálogo e avisa no alerta. Se ainda assim nenhum passar: **não mexe** no combo e registra o alerta, que o `doctor` também mostra.
+5. Se nenhuma família conhecida passar, sonda até 14 outros modelos de chat do catálogo (menos os pequenos) e avisa no alerta quando os usa. Se ainda assim nenhum passar: **não mexe** no combo e registra o alerta, que o `doctor` também mostra.
 6. Escreve `status.json` (resultado de cada modelo) e `history.jsonl` (trocas). O Hermes avisa no chat quando muda.
 
 Variáveis de ambiente: `NINEROUTER_API_KEY` (senão lê do `~/.config/opencode/opencode.json`), `CURATOR_COMBO` (padrão `free`), `CURATOR_STATE_DIR`.
