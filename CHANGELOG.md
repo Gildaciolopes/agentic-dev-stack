@@ -5,6 +5,8 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 ## [Unreleased]
 
 ### Fixed
+- `add-project --local`: a `CLAUDE.md` linked to a file that does not exist yet no longer leaves that file visible to git, and a symlinked `.claude` or `.claude/skills` is skipped with the real reason.
+- `add-project --refresh` leaves a block alone when its own headings were renamed or repeated, or when it has a heading of yours outside Gates and Natural parallel units, and says which one, instead of duplicating rules or dropping text.
 - Curator: knows the current NVIDIA NIM families (Kimi K3, Qwen 4, Nemotron 3.5, Step 5 and others), no longer drops `30b-a3b` names as small models, and probes the rest of the catalogue when no known family passes. `doctor` reports a `free` combo with no healthy model.
 
 ## [1.4.0] - 2026-12-24

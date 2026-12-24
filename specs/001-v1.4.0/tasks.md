@@ -6,6 +6,6 @@
 - [x] T4 RTK and caveman numbers in README EN/PT and site, with a consistency test (#15)
 - [x] T5 Guard excerpt, `--local`, checked source references (#16)
 - [x] T6 Version and changelog (#17)
-- [ ] T7 Tag, npm, GitHub release, live site (#17)
+- [x] T7 Tag, npm, GitHub release, live site (#17)
 
 `[P]`: no shared files with the other tasks, apart from the changelog.

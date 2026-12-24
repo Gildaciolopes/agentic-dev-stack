@@ -711,15 +711,15 @@ test("agent-model-guard: explicit opus is denied for pinned agents; definitions 
 });
 
 test("add-project --refresh keeps the Gates and units the user wrote (EN, PT, older blocks)", () => {
-  for (const [lang, gates, units] of [["en", "Gates (checks that accept a worker's output)", "Natural parallel units"],
-    ["pt-BR", "Gates (checks que aceitam o trabalho de um worker)", "Unidades naturais de paralelização"]]) {
+  for (const [lang, title, gates, units, rules] of [["en", "Multi-agent orchestration (alethe): how we work", "Gates (checks that accept a worker's output)", "Natural parallel units", "Rules"],
+    ["pt-BR", "Orquestração multi-agente (alethe): padrão de trabalho", "Gates (checks que aceitam o trabalho de um worker)", "Unidades naturais de paralelização", "Regras"]]) {
     const proj = fs.mkdtempSync(path.join(os.tmpdir(), "ads-proj-keep-"));
     git(proj, "init", "-q");
     fs.writeFileSync(path.join(proj, "package.json"), JSON.stringify({ scripts: { test: "x" } }));
     // an older block: command list right after the units
     fs.writeFileSync(path.join(proj, "CLAUDE.md"), [
-      "# mine", "<!-- BEGIN ALETHE ORCHESTRATION -->", "old intro", `### ${gates}`, "- `make mine` costs $& $1", "```bash", "# not a heading", "make mine", "```",
-      "#### detail", "kept too", "", `### ${units}`, "- billing is one unit", "", "### Commands (the user does not need to remember them; you run them)", "old commands", "<!-- END ALETHE ORCHESTRATION -->", "after", ""].join("\n"));
+      "# mine", "<!-- BEGIN ALETHE ORCHESTRATION -->", `## ${title}`, "old intro", `### ${gates}`, "- `make mine` costs $& $1", "```bash", "# not a heading", "make mine", "```",
+      "#### detail", "kept too", "", `### ${units}`, "- billing is one unit", "", "### Commands (the user does not need to remember them; you run them)", "old commands", "", `### ${rules}`, "- old commands", "<!-- END ALETHE ORCHESTRATION -->", "after", ""].join("\n"));
     addProject(proj, { refresh: true, lang });
     addProject(proj, { refresh: true, lang });
     const md = fs.readFileSync(path.join(proj, "CLAUDE.md"), "utf8");
@@ -1074,6 +1074,90 @@ test("an older Node cannot install or wire anything, but can diagnose and remove
   }
   assert.match(old(h, "doctor").stdout, /✗ Node \d+ or newer \(this is 20\.9\.0\)/);
 });
+
+test("add-project --local: a doc linked to a file that does not exist yet stays out of git", { skip: process.platform === "win32" }, () => {
+  for (const [link, target] of [["CLAUDE.md", "AGENTS.md"], ["AGENTS.md", "CLAUDE.md"], ["CLAUDE.md", "docs/ai.md"], ["CLAUDE.md", "not/there/yet/ai.md"]]) {
+    const proj = newRepo("ads-dangling-");
+    fs.mkdirSync(path.join(proj, "docs"));
+    fs.symlinkSync(target, path.join(proj, link));
+    const before = status(proj).split("\n"); // the user's own link, not ignored yet
+    addProject(proj, { local: true });
+    assert.deepEqual(status(proj).split("\n").filter((l) => !before.includes(l)), [], `${link} -> ${target}`);
+    assert.match(text(proj, target), /BEGIN ALETHE/);
+    addProject(proj, { refresh: true });
+    assert.deepEqual(status(proj).split("\n").filter((l) => !before.includes(l)), []);
+  }
+});
+
+test("add-project --local: a symlinked .claude gets nothing, with the real reason", { skip: process.platform === "win32" }, () => {
+  for (const name of [".claude", ".claude/skills"]) {
+    const proj = newRepo("ads-linked-"), shared = fs.mkdtempSync(path.join(os.tmpdir(), "ads-shared-"));
+    fs.mkdirSync(path.dirname(path.join(proj, name)), { recursive: true });
+    fs.symlinkSync(shared, path.join(proj, name));
+    const before = status(proj);
+    const out = logged(() => addProject(proj, { local: true, noDocs: true })); // no docs: only the wiring can record the mode
+    assert.match(out, new RegExp(`${name.replace(".", "\\.")} is a symlink`));
+    assert.doesNotMatch(out, /alethe wired in|no exclude rule matches/);
+    assert.deepEqual(fs.readdirSync(shared), []);
+    assert.equal(fs.existsSync(path.join(proj, ".claude", "settings.local.json")), false, "no hooks without the skill");
+    assert.equal(status(proj), before);
+    // the mode is remembered: a plain run stays local too
+    fs.writeFileSync(path.join(proj, "CLAUDE.md"), "# team\n");
+    git(proj, "add", "-f", "CLAUDE.md");
+    git(proj, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "docs");
+    addProject(proj, { refresh: true });
+    assert.equal(text(proj, "CLAUDE.md"), "# team\n");
+    assert.deepEqual(fs.readdirSync(shared), []);
+  }
+});
+
+test("add-project --local: a link to another place in the same repository is not written", { skip: process.platform === "win32" }, () => {
+  const repo = newRepo("ads-mono-"), pkg = path.join(repo, "pkg");
+  fs.mkdirSync(pkg);
+  fs.symlinkSync("../shared-ai.md", path.join(pkg, "CLAUDE.md"));
+  const out = logged(() => addProject(pkg, { local: true }));
+  assert.match(out, /outside this folder; not written/);
+  assert.equal(fs.existsSync(path.join(repo, "shared-ai.md")), false);
+});
+
+test("add-project --local: hooks and skill are all or nothing", () => {
+  const proj = newRepo("ads-allornone-");
+  fs.writeFileSync(path.join(proj, ".gitignore"), "!settings.local.json\n");
+  commitAll(proj);
+  assert.doesNotMatch(logged(() => addProject(proj, { local: true })), /alethe wired in/);
+  assert.equal(fs.existsSync(path.join(proj, ".claude", "skills", "alethe")), false);
+  assert.equal(status(proj), "");
+});
+
+test("add-project --refresh leaves a block with changed headings alone and says which one", () => {
+  const cases = [
+    ["### Rules\n", "### Rules of the project\n", /"### Rules \/ Regras" not found/],
+    ["## Multi-agent orchestration", "my note\n## How we orchestrate", /Multi-agent orchestration.*not found/],
+    ["<!-- BEGIN ALETHE ORCHESTRATION -->\n", "<!-- BEGIN ALETHE ORCHESTRATION -->\n```md\n## Multi-agent orchestration (old)\n```\nmy note\n", /more than once/],
+    [/### Who does what[^\n]*/, "### Team\nmy text", /"### Team" is not from the template/],
+    [/### How it plugs[^\n]*/, "### Our flow\nmy text", /"### Our flow" is not from the template/],
+    ["### Rules\n", "### Rules\n- x\n### Depth of verification (mine)\n", /Depth of verification \(mine\)" appears more than once/],
+  ];
+  for (const [from, to, why] of cases) {
+    const proj = newRepo("ads-renamed-");
+    addProject(proj, {});
+    const f = path.join(proj, "CLAUDE.md"), edited = text(proj, "CLAUDE.md").replace(from, () => to);
+    assert.notEqual(edited, text(proj, "CLAUDE.md"));
+    fs.writeFileSync(f, edited);
+    const out = logged(() => addProject(proj, { refresh: true }));
+    assert.match(out, why);
+    assert.match(out, /CLAUDE\.md: not refreshed/);
+    assert.equal(text(proj, "CLAUDE.md"), edited);
+    assert.match(logged(() => removeProject(proj, {})), /edited by hand[^]*backup of the edited files: /);
+  }
+  const proj = newRepo("ads-renamed-agents-");
+  addProject(proj, {});
+  fs.writeFileSync(path.join(proj, "AGENTS.md"), text(proj, "AGENTS.md").replace("## Agents and orchestration", "my note\n## Workers"));
+  const out = logged(() => addProject(proj, { refresh: true }));
+  assert.match(out, /AGENTS\.md: block left as it is, heading "## Agents and orchestration/);
+  assert.match(text(proj, "AGENTS.md"), /my note/);
+});
+
 
 test("model filter: drops small and special models, keeps MoE names and the general super-vl", async () => {
   const { rankModels } = await import("../lib/ninerouter.mjs");
