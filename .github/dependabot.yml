@@ -4,3 +4,16 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # the website; the npm package itself has no dependencies
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+    # same waiting period as pins.yml; security updates ignore it
+    cooldown:
+      default-days: 3
+    groups:
+      site-minor-patch:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
