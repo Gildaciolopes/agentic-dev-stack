@@ -6,7 +6,7 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 ### Fixed
 - `add-project --local`: a `CLAUDE.md` linked to a file that does not exist yet no longer leaves that file visible to git, and a symlinked `.claude` or `.claude/skills` is skipped with the real reason.
-- `add-project --refresh` leaves a block alone when its own headings were renamed or repeated, and says which one, instead of duplicating rules or dropping text.
+- `add-project --refresh` leaves a block alone when its own headings were renamed or repeated, or when it has a heading of yours outside Gates and Natural parallel units, and says which one, instead of duplicating rules or dropping text.
 
 ## [1.4.0] - 2026-12-24
 

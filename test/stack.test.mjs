@@ -1076,7 +1076,7 @@ test("an older Node cannot install or wire anything, but can diagnose and remove
 });
 
 test("add-project --local: a doc linked to a file that does not exist yet stays out of git", { skip: process.platform === "win32" }, () => {
-  for (const [link, target] of [["CLAUDE.md", "AGENTS.md"], ["AGENTS.md", "CLAUDE.md"], ["CLAUDE.md", "docs/ai.md"]]) {
+  for (const [link, target] of [["CLAUDE.md", "AGENTS.md"], ["AGENTS.md", "CLAUDE.md"], ["CLAUDE.md", "docs/ai.md"], ["CLAUDE.md", "not/there/yet/ai.md"]]) {
     const proj = newRepo("ads-dangling-");
     fs.mkdirSync(path.join(proj, "docs"));
     fs.symlinkSync(target, path.join(proj, link));
@@ -1095,13 +1095,38 @@ test("add-project --local: a symlinked .claude gets nothing, with the real reaso
     fs.mkdirSync(path.dirname(path.join(proj, name)), { recursive: true });
     fs.symlinkSync(shared, path.join(proj, name));
     const before = status(proj);
-    const out = logged(() => addProject(proj, { local: true }));
+    const out = logged(() => addProject(proj, { local: true, noDocs: true })); // no docs: only the wiring can record the mode
     assert.match(out, new RegExp(`${name.replace(".", "\\.")} is a symlink`));
     assert.doesNotMatch(out, /alethe wired in|no exclude rule matches/);
     assert.deepEqual(fs.readdirSync(shared), []);
     assert.equal(fs.existsSync(path.join(proj, ".claude", "settings.local.json")), false, "no hooks without the skill");
     assert.equal(status(proj), before);
+    // the mode is remembered: a plain run stays local too
+    fs.writeFileSync(path.join(proj, "CLAUDE.md"), "# team\n");
+    git(proj, "add", "-f", "CLAUDE.md");
+    git(proj, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "docs");
+    addProject(proj, { refresh: true });
+    assert.equal(text(proj, "CLAUDE.md"), "# team\n");
+    assert.deepEqual(fs.readdirSync(shared), []);
   }
+});
+
+test("add-project --local: a link to another place in the same repository is not written", { skip: process.platform === "win32" }, () => {
+  const repo = newRepo("ads-mono-"), pkg = path.join(repo, "pkg");
+  fs.mkdirSync(pkg);
+  fs.symlinkSync("../shared-ai.md", path.join(pkg, "CLAUDE.md"));
+  const out = logged(() => addProject(pkg, { local: true }));
+  assert.match(out, /outside this folder; not written/);
+  assert.equal(fs.existsSync(path.join(repo, "shared-ai.md")), false);
+});
+
+test("add-project --local: hooks and skill are all or nothing", () => {
+  const proj = newRepo("ads-allornone-");
+  fs.writeFileSync(path.join(proj, ".gitignore"), "!settings.local.json\n");
+  commitAll(proj);
+  assert.doesNotMatch(logged(() => addProject(proj, { local: true })), /alethe wired in/);
+  assert.equal(fs.existsSync(path.join(proj, ".claude", "skills", "alethe")), false);
+  assert.equal(status(proj), "");
 });
 
 test("add-project --refresh leaves a block with changed headings alone and says which one", () => {
@@ -1109,6 +1134,9 @@ test("add-project --refresh leaves a block with changed headings alone and says 
     ["### Rules\n", "### Rules of the project\n", /"### Rules \/ Regras" not found/],
     ["## Multi-agent orchestration", "my note\n## How we orchestrate", /Multi-agent orchestration.*not found/],
     ["<!-- BEGIN ALETHE ORCHESTRATION -->\n", "<!-- BEGIN ALETHE ORCHESTRATION -->\n```md\n## Multi-agent orchestration (old)\n```\nmy note\n", /more than once/],
+    [/### Who does what[^\n]*/, "### Team\nmy text", /"### Team" is not from the template/],
+    [/### How it plugs[^\n]*/, "### Our flow\nmy text", /"### Our flow" is not from the template/],
+    ["### Rules\n", "### Rules\n- x\n### Depth of verification (mine)\n", /Depth of verification \(mine\)" appears more than once/],
   ];
   for (const [from, to, why] of cases) {
     const proj = newRepo("ads-renamed-");
@@ -1120,6 +1148,12 @@ test("add-project --refresh leaves a block with changed headings alone and says 
     assert.match(out, why);
     assert.match(out, /CLAUDE\.md: not refreshed/);
     assert.equal(text(proj, "CLAUDE.md"), edited);
-    assert.match(logged(() => removeProject(proj, {})), /edited by hand .* a full copy is in /);
+    assert.match(logged(() => removeProject(proj, {})), /edited by hand[^]*backup of the edited files: /);
   }
+  const proj = newRepo("ads-renamed-agents-");
+  addProject(proj, {});
+  fs.writeFileSync(path.join(proj, "AGENTS.md"), text(proj, "AGENTS.md").replace("## Agents and orchestration", "my note\n## Workers"));
+  const out = logged(() => addProject(proj, { refresh: true }));
+  assert.match(out, /AGENTS\.md: block left as it is, heading "## Agents and orchestration/);
+  assert.match(text(proj, "AGENTS.md"), /my note/);
 });
