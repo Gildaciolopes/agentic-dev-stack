@@ -52,7 +52,7 @@ Números reais da máquina do autor, direto do `rtk gain --monthly` (47.757 coma
 
 É um dev e uma carga de trabalho: leia como tendência, não como benchmark. O RTK guarda cerca de 90 dias de histórico, então a linha de setembro é a registrada em novembro.
 
-O caveman foi medido à parte, num teste pequeno: com `ultracave` (caveman 5.1), as respostas usaram **29% menos tokens visíveis** (589 contra 827, em média), sem perda mensurável de compreensão. Foi um modelo só (Claude Opus 5.6) e 4 textos, 3 respostas de cada ([método](https://github.com/Gildaciolopes/claude-caveman-ultra#measured)). A economia da delegação (subagentes, alethe) ainda não está medida aqui.
+O caveman foi medido à parte, num teste pequeno: com `ultracave` (caveman 5.1), as respostas usaram **29% menos tokens visíveis** que sem estilo nenhum (589 contra 827, em média), sem perda mensurável de compreensão. Foi um modelo só (Claude Opus 5.6) e 4 textos, 3 respostas de cada ([método](https://github.com/Gildaciolopes/claude-caveman-ultra#measured)). O padrão do wizard é o modo `caveman`, mais leve, que não foi medido. A economia da delegação (subagentes, alethe) ainda não está medida aqui.
 
 Meça a sua depois de 1–2 semanas:
 

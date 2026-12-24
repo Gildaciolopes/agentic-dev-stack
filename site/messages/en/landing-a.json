@@ -161,7 +161,7 @@
     "cardsLabel": "Three tools that cut tokens",
     "cards": [
       { "name": "RTK", "what": "Shell output tokens", "body": "A transparent hook rewrites git status into rtk git status and compresses output (git, ls, tests, docker) before the model sees it. Realistic savings are 15-30% of input tokens, not magic." },
-      { "name": "caveman", "what": "Output tokens and context re-read", "body": "Makes replies short. That cuts output tokens and, because every turn re-reads the history, the context too. Only replies to you: code, commit messages and PR text stay normal. In a small test (one model, 4 write-ups, 3 replies each), ultracave used 29% fewer visible tokens with no measurable loss of comprehension." },
+      { "name": "caveman", "what": "Output tokens and context re-read", "body": "Makes replies short. That cuts output tokens and, because every turn re-reads the history, the context too. Only replies to you: code, commit messages and PR text stay normal. In a small test (one model, 4 write-ups, 3 replies each), the ultracave mode used 29% fewer visible tokens than no style, with no measurable loss of comprehension." },
       { "name": "graphify", "what": "Reading tokens", "body": "A knowledge graph of the codebase lives in graphify-out/. Ask it first, so there is no blind grep or file dump." }
     ]
   },

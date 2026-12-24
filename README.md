@@ -52,7 +52,7 @@ Real numbers from the author's machine, straight from `rtk gain --monthly` (47,7
 
 That is one developer and one workload, so read it as a trend, not a benchmark. RTK keeps about 90 days of history, so the September row is the one recorded in November.
 
-caveman was measured apart, in a small test: with `ultracave` (caveman 5.1), replies used **29% fewer visible tokens** (589 against 827 on average) with no measurable loss of comprehension. That is one model (Claude Opus 5.6) and 4 write-ups, 3 replies each ([method](https://github.com/Gildaciolopes/claude-caveman-ultra#measured)). Savings from delegation (subagents, alethe) are not measured here yet.
+caveman was measured apart, in a small test: with `ultracave` (caveman 5.1), replies used **29% fewer visible tokens** than with no style (589 against 827 on average), with no measurable loss of comprehension. That is one model (Claude Opus 5.6) and 4 write-ups, 3 replies each ([method](https://github.com/Gildaciolopes/claude-caveman-ultra#measured)). The wizard's default is the lighter `caveman` mode, which was not measured. Savings from delegation (subagents, alethe) are not measured here yet.
 
 Measure your own after a week or two:
 
