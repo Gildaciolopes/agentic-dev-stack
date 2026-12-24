@@ -16,6 +16,7 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 - rtk no longer filters `git diff`, `git show` and `gh pr diff` (the filtered diff hides deleted lines).
 - Pins: Spec Kit v1.5.1, RTK v1.4.0, caveman v5.1.0, graphify 0.9.132, 9Router 0.6.3. In caveman 5, `ultracave` is its own skill that only the config or the user can turn on; `defaultMode` keeps working.
 - CI runs on Node 22 and 24 (Node 20 reached end of life in April 2026); GitHub Actions bumped to `checkout@v7`, `setup-node@v7`, `setup-python@v7`, which run on Node 24.
+- Site: Next.js 16.5.3 and updated build tools, with no known vulnerable dependency left. Dependabot now watches `site/` too.
 
 ### Fixed
 - `agent-model-guard` let an explicit `model: opus` through for `scout`, `builder` and `reviewer`, and accepted a definition of theirs that sets no model.
