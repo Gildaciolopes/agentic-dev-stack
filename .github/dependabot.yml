@@ -16,4 +16,8 @@ updates:
     groups:
       site-minor-patch:
         update-types: [minor, patch]
+    # typescript-eslint supports TypeScript below 6.1; remove this when it accepts 7
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 5
