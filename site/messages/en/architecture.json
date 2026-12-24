@@ -1,19 +1,19 @@
 {
   "_sources": {
-    "page.description": "docs/01-architecture.md:7-16 (lead decides, cheap/free workers, independent reviewer), :55-60 (token-economy layer)",
-    "section.intro": "docs/01-architecture.md:7-16 (routing table: lead / Haiku, Gemini / Sonnet / another provider / free model)",
-    "figure.caption": "docs/01-architecture.md:7-16 (routing), :122-129 (graphify, RTK, caveman); docs/05-free-models.md:14 (curator), docs/06-hermes.md (Hermes)",
+    "page.description": "docs/01-architecture.md#the-core-idea (lead decides, cheap/free workers, independent reviewer), docs/01-architecture.md#token-economy-layer (token-economy layer)",
+    "section.intro": "docs/01-architecture.md#the-core-idea (routing table: lead / Haiku, Gemini / Sonnet / another provider / free model)",
+    "figure.caption": "docs/01-architecture.md#the-core-idea (routing), docs/01-architecture.md#graphify (graphify, RTK, caveman); docs/05-free-models.md#components (curator), docs/06-hermes.md (Hermes)",
     "figure.alt": "same as figure.caption",
-    "kinds": "docs/01-architecture.md:7-16 (lead, native, agy, free), :55-60 (token economy)",
-    "run.stages": "illustrative flow, not measured: spec -> tasks -> parallel builders -> independent review -> commit on your ok; routing from docs/01-architecture.md:7-16",
-    "meter.hint": "docs/01-architecture.md:126 (RTK 15-30%, the only figure taken from the repo); bar lengths are illustrative",
-    "meter.rtk.note": "docs/01-architecture.md:126 (\"Measured in real use: 15-30% fewer input tokens\"); table row :57",
-    "meter.caveman.note": "docs/01-architecture.md:58 (table row, output tokens) and :128-129 (caveman); not quantified",
-    "meter.graphify.note": "docs/01-architecture.md:59 (table row, reading cost) and :122-123 (graphify section); not quantified",
-    "curator.intro": "docs/05-free-models.md:14 (3 times a day), :51 (CURATOR_TIMES default 07:30 13:30 19:30); config/stack.env.example:14; times come from curatorDemo.config.runsPerDay in src/content/architecture.ts",
-    "curator.illustrative": "docs/05-free-models.md:19-20 (410 Gone for GLM 5.2 and DeepSeek V4 Pro, real); latencies are invented for the demo",
-    "curator.statusDrop": "docs/05-free-models.md:19-20 (410 Gone), :26 (9Router does not skip on 410/404)",
-    "curator.statusDone": "docs/05-free-models.md:14 (curator rewrites the combo), :26"
+    "kinds": "docs/01-architecture.md#the-core-idea (lead, native, agy, free), docs/01-architecture.md#token-economy-layer (token economy)",
+    "run.stages": "illustrative flow, not measured: spec -> tasks -> parallel builders -> independent review -> commit on your ok; routing from docs/01-architecture.md#the-core-idea",
+    "meter.hint": "docs/01-architecture.md#rtk-rust-token-killer (RTK 15-30%, the only figure taken from the repo); bar lengths are illustrative",
+    "meter.rtk.note": "docs/01-architecture.md#rtk-rust-token-killer (\"Measured in real use: 15-30% fewer input tokens\"); table row docs/01-architecture.md#token-economy-layer",
+    "meter.caveman.note": "docs/01-architecture.md#token-economy-layer (table row, output tokens) and docs/01-architecture.md#caveman (caveman); not quantified",
+    "meter.graphify.note": "docs/01-architecture.md#token-economy-layer (table row, reading cost) and docs/01-architecture.md#graphify (graphify section); not quantified",
+    "curator.intro": "docs/05-free-models.md#components (3 times a day), docs/05-free-models.md#schedule (CURATOR_TIMES default 07:30 13:30 19:30); config/stack.env.example; times come from curatorDemo.config.runsPerDay in src/content/architecture.ts",
+    "curator.illustrative": "docs/05-free-models.md#the-problem-the-curator-solves-free-models-die-without-notice (410 Gone for GLM 5.2 and DeepSeek V4 Pro, real); latencies are invented for the demo",
+    "curator.statusDrop": "docs/05-free-models.md#the-problem-the-curator-solves-free-models-die-without-notice (410 Gone), docs/05-free-models.md#the-problem-the-curator-solves-free-models-die-without-notice (9Router does not skip on 410/404)",
+    "curator.statusDone": "docs/05-free-models.md#components (curator rewrites the combo), docs/05-free-models.md#the-problem-the-curator-solves-free-models-die-without-notice"
   },
   "page": {
     "index": "01",

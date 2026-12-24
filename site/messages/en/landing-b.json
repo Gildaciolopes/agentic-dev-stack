@@ -1,12 +1,12 @@
 {
   "_sources": {
-    "free": "docs/05-free-models.md:9-14 (components), :18-26 (incidents), :30-40 (probe rule), :51 (schedule); scripts/model-curator/models.json:3-9",
-    "security": "docs/07-security.md:15-26 (layers), :28-50 (leak tests), :52-58 (macOS), :60-66 (Linux), :68-74 (Windows), :90-92 (pins); sandbox/deny-secrets.sb.template:3-19; README.md:94 (agent-model-guard); .github/workflows/release.yml:2,18,47 (provenance)",
-    "hermes": "README.md:136-142 (digest, recipes); docs/06-hermes.md:58-71 (no shell), :164-166 (digest), :168-224 (recipes)",
-    "oneCommand": "README.md:106-124 (install, other ways, platforms); lib/doctor.mjs:24-46 (check names)",
-    "replay": "docs/assets/demo/demo.html (wizard script); lib/i18n.mjs:8-63 (prompts and options); lib/doctor.mjs:24-46 (doctor names)",
-    "faq": "README.md:159-193 (exact wording)",
-    "cta": "README.md:195-200 (principles, line 197), :9-14 (description)"
+    "free": "docs/05-free-models.md#components (components), docs/05-free-models.md#the-problem-the-curator-solves-free-models-die-without-notice (incidents), docs/05-free-models.md#how-the-curator-picks-models (probe rule), docs/05-free-models.md#schedule (schedule); scripts/model-curator/models.json",
+    "security": "docs/07-security.md#layers-of-defense (layers), docs/07-security.md#leak-tests-you-can-reproduce (leak tests), docs/07-security.md#macos-sandbox-exec (macOS), docs/07-security.md#linux-bubblewrap (Linux), docs/07-security.md#windows-no-kernel-sandbox (Windows), docs/07-security.md#pinned-versions-supply-chain (pins); sandbox/deny-secrets.sb.template; README.md#who-does-what (agent-model-guard); .github/workflows/release.yml (provenance)",
+    "hermes": "README.md#hermes-your-always-on-dev-assistant (digest, recipes); docs/06-hermes.md#hardening-applied-by-the-installer (no shell), docs/06-hermes.md#1-daily-digest-and-plan-of-the-day-installed-by-default (digest), docs/06-hermes.md#2-ready-to-paste-standup (recipes)",
+    "oneCommand": "README.md#install (install, other ways, platforms); lib/doctor.mjs (check names)",
+    "replay": "docs/assets/demo/demo.html (wizard script); lib/i18n.mjs (prompts and options); lib/doctor.mjs (doctor names)",
+    "faq": "README.md#faq (exact wording)",
+    "cta": "README.md#principles (principles), README.md#agentic-dev-stack-smart-vibe-coding-with-claude-code (description)"
   },
   "free": {
     "index": "05",
@@ -160,6 +160,7 @@
       { "what": "By phase, no questions", "cmd": "npx agentic-dev-stack install --core --workers --free-models --extras --hermes" },
       { "what": "From a clone", "cmd": "./install.sh --all (macOS/Linux) · .\\install.ps1 --all (Windows)" },
       { "what": "One project", "cmd": "npx agentic-dev-stack add-project <dir>" },
+      { "what": "Shared repository, nothing versioned", "cmd": "npx agentic-dev-stack add-project <dir> --local" },
       { "what": "Already set something up by hand", "cmd": "npx agentic-dev-stack adopt" },
       { "what": "Check / repair / undo", "cmd": "npx agentic-dev-stack doctor [--fix] · npx agentic-dev-stack uninstall" }
     ],
@@ -234,6 +235,10 @@
       {
         "question": "Will it delete or overwrite my files?",
         "answer": "No. It only appends blocks between `BEGIN/END` markers, merges JSON settings, and backs up every file it edits to `~/.local/share/agentic-dev-stack/backups/`. `uninstall` and `add-project --remove` take out only those blocks and entries."
+      },
+      {
+        "question": "Can I use it in a repository shared with a team?",
+        "answer": "Yes. `npx agentic-dev-stack add-project <dir> --local` keeps every file it creates or changes out of version control, through `.git/info/exclude`, and leaves a tracked `CLAUDE.md` or `AGENTS.md` alone."
       },
       {
         "question": "Is it safe?",

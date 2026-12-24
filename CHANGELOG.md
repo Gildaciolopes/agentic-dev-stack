@@ -21,6 +21,7 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 - Site: Next.js 16.5.3 and updated build tools, with no known vulnerable dependency left. Dependabot now watches `site/` too.
 
 ### Fixed
+- Site: the home page shows the rules of `agent-model-guard` that deny a subagent again, and mentions `add-project --local`. Source references point to headings and a test checks them.
 - `agent-model-guard` let an explicit `model: opus` through for `scout`, `builder` and `reviewer`, and accepted a definition of theirs that sets no model.
 - `add-project --remove` keeps text the user wrote right after the BEGIN marker.
 - `install --core` overwrote the caveman `defaultMode` when `CAVEMAN_MODE` was unset, and a caveman config file alone counted as an install.

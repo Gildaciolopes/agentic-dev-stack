@@ -1,11 +1,11 @@
 {
   "_sources": {
-    "funnel.rtkMeasured": "README.md:51 (Total row: 47,757 commands, 2.7M tokens, 20.0%)",
-    "funnel.rtkClaim": "docs/01-architecture.md:126 (15-30% fewer input tokens)",
-    "funnel.sourceMeasured": "README.md:42-53 (\"Measured, not promised\": 47,757 commands, 2.7M, 20.0%, rows 2026-09 to 2026-11)",
-    "funnel.sourceClaim": "docs/01-architecture.md:126 and :57 (RTK row)",
+    "funnel.rtkMeasured": "README.md#measured-not-promised (Total row: 47,757 commands, 2.7M tokens, 20.0%)",
+    "funnel.rtkClaim": "docs/01-architecture.md#rtk-rust-token-killer (15-30% fewer input tokens)",
+    "funnel.sourceMeasured": "README.md#measured-not-promised (\"Measured, not promised\": 47,757 commands, 2.7M, 20.0%, rows 2026-09 to 2026-11)",
+    "funnel.sourceClaim": "docs/01-architecture.md#rtk-rust-token-killer and docs/01-architecture.md#token-economy-layer (RTK row)",
     "funnel.illustrative": "particle counts are illustrative; graphify has no measurement in the repo",
-    "funnel.cavemanMeasured": "README.md:55 (caveman test: 589 against 827 visible tokens, 29% fewer)"
+    "funnel.cavemanMeasured": "README.md#measured-not-promised (caveman test: 589 against 827 visible tokens, 29% fewer)"
   },
   "funnel": {
     "figureLabel": "Token funnel: raw shell output falls through RTK, caveman and graphify and leaves as fewer, brighter particles",

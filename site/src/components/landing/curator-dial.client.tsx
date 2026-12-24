@@ -6,7 +6,7 @@ import { useInView, useSpring } from "@usefluid/motion/react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-/** Default CURATOR_TIMES (docs/05-free-models.md:51), minutes after midnight. */
+/** Default CURATOR_TIMES (docs/05-free-models.md, "Schedule"), minutes after midnight. */
 const RUNS = [
   { label: "07:30", min: 7 * 60 + 30 },
   { label: "13:30", min: 13 * 60 + 30 },
