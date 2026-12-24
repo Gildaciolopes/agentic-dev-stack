@@ -4,6 +4,9 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+### Fixed
+- Curator: knows the current NVIDIA NIM families (Kimi K3, Qwen 4, Nemotron 3.5, Step 5 and others), no longer drops `30b-a3b` names as small models, and probes the rest of the catalogue when no known family passes. `doctor` reports a `free` combo with no healthy model.
+
 ## [1.4.0] - 2026-12-24
 
 ### Added

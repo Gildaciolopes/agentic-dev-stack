@@ -1,24 +1,15 @@
 import { getTranslations } from "next-intl/server";
 import { CodeWindow } from "@/components/ui/code-window";
 import { SectionHeader } from "@/components/ui/section-header";
+import { modelRanking } from "@/lib/model-ranking";
 import { CuratorDial } from "./curator-dial.client";
-
-/** Real content of scripts/model-curator/models.json (without its $comment), the single source of the ranking. */
-const MODELS_JSON = `{
-  "families": [
-    ["nemotron-3-ultra", 1], ["kimi-k2", 2], ["glm-5(?!.*flash)", 3], ["deepseek-v4(?!.*flash)", 3],
-    ["qwen3\\\\.[5-9].*(max|plus|coder|235b|480b)", 4], ["glm-5.*flash", 5], ["deepseek-v4.*flash", 5],
-    ["minimax-m3", 6], ["nemotron-3(\\\\.5)?-super", 7], ["gpt-oss-120b", 8], ["llama-4", 9],
-    ["mistral-(large|medium)", 9], ["qwen3", 10]
-  ],
-  "exclude": "embed|rerank|safety|guard|reward|parse|vl-|-vl\\\\b|vision|bolt|nano|tts|asr|whisper|coder-6\\\\.7b|8b|7b|3b|1b|instruct-51b|nemotron-4|retriever|clip"
-}`;
 
 type Probe = { q: string; d: string };
 type Incident = { model: string; what: string };
 
 export async function PillarFreeModels() {
   const t = await getTranslations("landing-b.free");
+  const ranking = await modelRanking();
   const probes = t.raw("probe.items") as Probe[];
   const incidents = t.raw("incidents.items") as Incident[];
   const facts = [
@@ -82,7 +73,7 @@ export async function PillarFreeModels() {
           </div>
 
           <div className="flex flex-col gap-4">
-            <CodeWindow filename="scripts/model-curator/models.json" code={MODELS_JSON} />
+            <CodeWindow filename="scripts/model-curator/models.json" code={ranking} />
             <p className="text-small text-muted-foreground">{t("code.caption")}</p>
             <a href="#architecture" className="min-h-11 self-start py-2 font-bold text-link underline underline-offset-4">
               {t("arch")} →

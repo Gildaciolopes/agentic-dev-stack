@@ -32,7 +32,7 @@
     },
     "probe": {
       "title": "The probe rule",
-      "intro": "Up to 14 candidates, two requests each, within the 40 req/min limit. A model stays in the combo only if all three hold.",
+      "intro": "Up to 14 candidates per round, two requests each, within the 40 req/min limit. A model stays in the combo only if all three hold.",
       "items": [
         { "q": "Does it answer?", "d": "Prompt: Reply with exactly: OK" },
         { "q": "Does it call a tool?", "d": "A request with a get_time tool. OpenCode does not work without tool calling." },
