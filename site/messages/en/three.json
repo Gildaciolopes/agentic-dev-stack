@@ -15,12 +15,12 @@
     "stageRtk": "RTK",
     "stageCaveman": "caveman",
     "stageGraphify": "graphify",
-    "rtkMeasured": "20.0% kept out of context",
-    "rtkClaim": "15–30% fewer input tokens",
-    "cavemanMeasured": "29% fewer reply tokens, small test",
+    "rtkMeasured": "20.0% saved",
+    "rtkClaim": "15–30% (claim)",
+    "cavemanMeasured": "29% fewer tokens",
     "notMeasured": "not measured yet",
     "sourceMeasured": "Measured: 2.7M tokens kept out of context over 47,757 shell commands, 20.0% total. One developer, one workload, author's machine, Sep–Nov 2026, so read it as a trend, not a benchmark. Source: README, Measured, not promised.",
     "sourceClaim": "Claim: RTK compresses shell output for 15–30% fewer input tokens, transparently. Source: docs/01-architecture.md (\"measured in real use\"), not measured on this page.",
-    "illustrative": "Particle counts are illustrative. The RTK and caveman figures come from the README; graphify savings are not measured yet."
+    "illustrative": "Particle counts are illustrative. The RTK and caveman figures come from the README (RTK: shell output; caveman: reply tokens, in a small test); graphify savings are not measured yet."
   }
 }
