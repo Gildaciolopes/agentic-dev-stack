@@ -5,17 +5,17 @@ import { createSpring, springs } from "@usefluid/motion";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { CAVEMAN_MEASURED, RTK_MEASURED } from "@/content/measured";
 import { FitZoom, Glow, gradientBox, useGradientMaterial, useKindColors, type PaletteName } from "./iso-3d";
 import { SceneFrame } from "./scene-frame";
 import { FUNNEL_STAGE_Y, TokenFunnelArt } from "./token-funnel-poster";
 
 type Mode = "measured" | "claim";
 
-/** README "Measured, not promised": 14.6% total. docs/01-architecture.md: RTK claim 15-30%. */
-const RTK_MEASURED = 0.146;
+/** docs/01-architecture.md: RTK claim 15-30%. */
 const RTK_CLAIM: [number, number] = [0.15, 0.3];
-/** Visual only, never shown as numbers: caveman and graphify are "not measured yet". */
-const ILLUSTRATIVE_CUT = [0.35, 0.4] as const;
+/** Share of particles dropped after RTK: caveman (measured) and graphify (visual only, "not measured yet"). */
+const LATER_CUTS = [CAVEMAN_MEASURED, 0.4] as const;
 
 const N = 150;
 const TOP = 9;
@@ -88,8 +88,8 @@ function Particles({ mode }: { mode: Mode }) {
     else cut1.target = Math.floor(clock.current / 2.4) % 2 === 0 ? RTK_CLAIM[0] : RTK_CLAIM[1];
     cut1.step(d);
     const c1 = cut1.value;
-    const c2 = c1 + (1 - c1) * ILLUSTRATIVE_CUT[0];
-    const c3 = c2 + (1 - c2) * ILLUSTRATIVE_CUT[1];
+    const c2 = c1 + (1 - c1) * LATER_CUTS[0];
+    const c3 = c2 + (1 - c2) * LATER_CUTS[1];
     const cum = [c1, c2, c3];
     bright.copy(colors.lead).lerp(tmp.set("#ffffff"), 0.35);
     for (let i = 0; i < N; i++) {
@@ -144,7 +144,7 @@ export default function TokenFunnel() {
   const [mode, setMode] = useState<Mode>("measured");
   const labels = [
     { name: t("stageRtk"), note: mode === "measured" ? t("rtkMeasured") : t("rtkClaim") },
-    { name: t("stageCaveman"), note: t("notMeasured") },
+    { name: t("stageCaveman"), note: t("cavemanMeasured") },
     { name: t("stageGraphify"), note: t("notMeasured") },
   ];
   return (

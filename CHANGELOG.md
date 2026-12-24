@@ -12,6 +12,7 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 ### Changed
 - **Node 22 is now the minimum** (18 and 20 are past end of life). On an older Node the CLI stops with a clear message; `doctor` (without `--fix`), `uninstall` and `add-project --remove` still run.
+- Measured numbers refreshed: full November for RTK, and a first small test for caveman. A test keeps the README and the site in agreement.
 - Shorter, condition-based wording in the `builder`/`reviewer`/`scout` agents, the global block ("delegate when it pays") and the project block. An existing global block is not rewritten; project blocks update with `add-project --refresh`.
 - `add-project --refresh` keeps the content of the Gates and Natural parallel units sections, and moves text found right after the BEGIN marker above the block instead of dropping it.
 - rtk no longer filters `git diff`, `git show` and `gh pr diff` (the filtered diff hides deleted lines).
