@@ -4,6 +4,8 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
 ### Added
 - `add-project --local` for shared repositories: everything the command creates or changes is excluded through `.git/info/exclude`, and a tracked `CLAUDE.md`/`AGENTS.md` is left alone (the block goes to `CLAUDE.local.md`).
 - `agent-model-guard`: project policy `.claude/model-policy.json` (`{"allow_opus_subagents": true}`), and agents whose own definition sets haiku or sonnet no longer need an explicit model.
@@ -108,7 +110,8 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 - Smart vibe coding guide and 10 docs in English and Portuguese, dark Excalidraw diagrams, CLAUDE.md/AGENTS.md starter templates.
 - CI on Ubuntu, macOS and Windows (Node 20 and 22).
 
-[Unreleased]: https://github.com/Gildaciolopes/agentic-dev-stack/compare/v1.3.2...HEAD
+[Unreleased]: https://github.com/Gildaciolopes/agentic-dev-stack/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Gildaciolopes/agentic-dev-stack/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/Gildaciolopes/agentic-dev-stack/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/Gildaciolopes/agentic-dev-stack/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Gildaciolopes/agentic-dev-stack/compare/v1.2.0...v1.3.0
