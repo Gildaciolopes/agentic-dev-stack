@@ -7,7 +7,7 @@ Tempo estimado: 20–30 min, a maior parte criando contas e chaves.
 | Item | Como |
 |---|---|
 | SO | macOS, Linux (Debian/Ubuntu) ou Windows (PowerShell; **WSL2 recomendado**). Ver "Notas por sistema" no fim |
-| Node ≥ 18, git | macOS: `brew install node git` · Linux: `sudo apt install nodejs npm git` · Windows: `winget install OpenJS.NodeJS.LTS Git.Git` |
+| Node ≥ 22, git | macOS: `brew install node git` · Linux: `sudo apt install git` e Node via nvm ou NodeSource (o pacote da distro costuma ser anterior ao 22) · Windows: `winget install OpenJS.NodeJS.LTS Git.Git` |
 | Python ≥ 3.9 (alethe, curador, resumo) | macOS: `brew install python` · Linux: `sudo apt install python3` · Windows: `winget install Python.Python.3.12` |
 | Claude Code logado | macOS: `brew install --cask claude-code`; depois `claude` (assinatura Pro/Max ou API) |
 

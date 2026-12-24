@@ -3,7 +3,7 @@
 [![CI](https://github.com/Gildaciolopes/agentic-dev-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/Gildaciolopes/agentic-dev-stack/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/agentic-dev-stack)](https://www.npmjs.com/package/agentic-dev-stack)
 ![plataformas](https://img.shields.io/badge/plataforma-macOS%20%7C%20Linux%20%7C%20Windows-informational)
-![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
+![node](https://img.shields.io/badge/node-%E2%89%A522-339933)
 [![licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
 > **Pare de usar um agente de IA por vez.** Um setup pronto para o Claude Code:
@@ -115,7 +115,7 @@ O wizard só pergunta o que não consegue detectar, valida o que você digita (c
 | Já montou algo à mão | `npx agentic-dev-stack adopt` (acha jobs, rotinas do Hermes e seções do CLAUDE.md que rodariam em dobro; troque ou mantenha cada um) |
 | Conferir / consertar / desfazer | `npx agentic-dev-stack doctor [--fix]` · `npx agentic-dev-stack uninstall` |
 
-Tudo pode ser rodado de novo, faz backup do que edita e nunca apaga conteúdo seu. As ferramentas de terceiros são instaladas em versões fixas ([config/versions.json](config/versions.json)), e o CLI avisa quando sai versão nova do stack. Pré-requisitos: Node ≥ 18, git e Claude Code; Python ≥ 3.9 para o alethe, o curador e o coletor. Detalhes por SO: [docs/pt-BR/02-instalacao.md](docs/pt-BR/02-instalacao.md).
+Tudo pode ser rodado de novo, faz backup do que edita e nunca apaga conteúdo seu. As ferramentas de terceiros são instaladas em versões fixas ([config/versions.json](config/versions.json)), e o CLI avisa quando sai versão nova do stack. Pré-requisitos: Node ≥ 22, git e Claude Code; Python ≥ 3.9 para o alethe, o curador e o coletor. Detalhes por SO: [docs/pt-BR/02-instalacao.md](docs/pt-BR/02-instalacao.md).
 
 | Plataforma | Suporte |
 |---|---|

@@ -3,7 +3,7 @@
 [![CI](https://github.com/Gildaciolopes/agentic-dev-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/Gildaciolopes/agentic-dev-stack/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/agentic-dev-stack)](https://www.npmjs.com/package/agentic-dev-stack)
 ![platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-informational)
-![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
+![node](https://img.shields.io/badge/node-%E2%89%A522-339933)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 > **Stop running one AI agent at a time.** This is a production-ready setup for Claude Code:
@@ -115,7 +115,7 @@ The wizard asks only what it cannot detect, verifies what you type (NVIDIA key, 
 | Already set something up by hand | `npx agentic-dev-stack adopt` (finds jobs, Hermes routines and CLAUDE.md sections that would run twice; replace or keep each) |
 | Check / repair / undo | `npx agentic-dev-stack doctor [--fix]` · `npx agentic-dev-stack uninstall` |
 
-Everything is re-runnable, backs up what it edits and never deletes your content. Third-party tools are installed at pinned versions ([config/versions.json](config/versions.json)), and the CLI tells you when a new release of the stack is out. Prerequisites: Node ≥ 18, git and Claude Code; Python ≥ 3.9 for alethe, the curator and the digest. Per-OS details: [docs/02-installation.md](docs/02-installation.md).
+Everything is re-runnable, backs up what it edits and never deletes your content. Third-party tools are installed at pinned versions ([config/versions.json](config/versions.json)), and the CLI tells you when a new release of the stack is out. Prerequisites: Node ≥ 22, git and Claude Code; Python ≥ 3.9 for alethe, the curator and the digest. Per-OS details: [docs/02-installation.md](docs/02-installation.md).
 
 | Platform | Support |
 |---|---|

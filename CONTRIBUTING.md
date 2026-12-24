@@ -12,7 +12,7 @@ Thanks for helping make smart vibe coding easier for everyone. Issues and PRs ar
 
 ## Development
 
-Requirements: Node ≥ 18, git, Python ≥ 3.9 (only for the integration test).
+Requirements: Node ≥ 22, git, Python ≥ 3.9 (only for the integration test).
 
 ```bash
 git clone https://github.com/Gildaciolopes/agentic-dev-stack && cd agentic-dev-stack

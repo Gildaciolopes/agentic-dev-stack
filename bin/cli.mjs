@@ -12,7 +12,7 @@ import { phaseExtras, phaseFreeModels, phaseHermes, phaseWorkers } from "../lib/
 import { uninstall } from "../lib/uninstall.mjs";
 import { forgetProjects, newProject, wizard, writeConfig } from "../lib/wizard.mjs";
 import { interactive } from "../lib/prompt.mjs";
-import { REPO, TODOS, backupLocation, has, home, loadConfig, log, p, python, readJSON } from "../lib/util.mjs";
+import { REPO, TODOS, backupLocation, has, home, loadConfig, log, p, python, readJSON, requireNode } from "../lib/util.mjs";
 
 const VERSION = readJSON(p(REPO, "package.json")).version;
 const HELP = `agentic-dev-stack ${VERSION}: smart vibe coding stack for Claude Code
@@ -76,8 +76,6 @@ function parse(argv) {
 
 function preflight() {
   log.step(`Preflight (${process.platform}, node ${process.version})`);
-  const [maj] = process.versions.node.split(".").map(Number);
-  if (maj < 18) throw new Error("Node >= 18 required");
   for (const [cmd, why] of [["git", "required"], ["claude", "Claude Code: https://docs.claude.com/en/docs/claude-code"], ["npm", "required for npm-based tools"]])
     has(cmd) ? log.ok(cmd) : log.warn(`${cmd} not found (${why})`);
   python() ? log.ok(`python: ${python()}`) : log.warn("Python >= 3.9 not found (needed by alethe, curator and digest collector)");
@@ -89,8 +87,10 @@ async function main() {
   if (a.version) return console.log(VERSION);
   if (a.yes) process.env.ADS_YES = "1";
   if (a.help) return console.log(HELP);
+  if (!cmd && !interactive() && !a.yes && !process.env.ADS_ANSWERS) return console.log(HELP);
+  // whoever is on an older Node can still diagnose and remove
+  if (cmd !== "uninstall" && !(cmd === "add-project" && a.remove) && !(cmd === "doctor" && !a.fix)) requireNode();
   if (!cmd || cmd === "setup") {
-    if (!cmd && !interactive() && !a.yes && !process.env.ADS_ANSWERS) return console.log(HELP);
     return wizard({ version: VERSION, doctor });
   }
   if (cmd === "new") return newProject({ name: a._[1], lang: a.lang });
