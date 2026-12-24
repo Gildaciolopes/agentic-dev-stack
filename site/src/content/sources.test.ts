@@ -6,7 +6,7 @@ import landingB from "@messages/en/landing-b.json";
 
 const repo = path.join(process.cwd(), "..");
 const messages = path.join(process.cwd(), "messages", "en");
-const FILE = String.raw`(?:src/)?[\w./-]+\.(?:md|mjs|py|json|yml|html|ts|tsx|template|example)`;
+const FILE = String.raw`(?:src/)?[\w./-]+\.(?:md|mjs|json|js|py|yml|html|tsx|ts|sh|ps1|template|example)\b`;
 
 function anchors(file: string): Set<string> {
   const slugger = new GithubSlugger();
@@ -29,7 +29,7 @@ describe("_sources", () => {
     const broken: string[] = [];
     let checked = 0;
     for (const { id, value } of sources) {
-      if (new RegExp(`${FILE}:\\d|(^|[\\s(]):\\d`).test(value)) broken.push(`${id}: line number`);
+      if (new RegExp(`${FILE}(?:#[\\w-]+)?:\\d|(^|[\\s(]):\\d|\\blines? \\d`).test(value)) broken.push(`${id}: line number`);
       for (const [, name, hash] of value.matchAll(new RegExp(`(${FILE})(?:#([\\w-]+))?`, "g"))) {
         checked++;
         const file = [repo, process.cwd()].map((d) => path.join(d, name)).find(existsSync);

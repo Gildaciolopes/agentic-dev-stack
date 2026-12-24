@@ -2,7 +2,7 @@
   "_sources": {
     "page.description": "docs/01-architecture.md#the-core-idea (lead decides, cheap/free workers, independent reviewer), docs/01-architecture.md#token-economy-layer (token-economy layer)",
     "section.intro": "docs/01-architecture.md#the-core-idea (routing table: lead / Haiku, Gemini / Sonnet / another provider / free model)",
-    "figure.caption": "docs/01-architecture.md#the-core-idea (routing), docs/01-architecture.md#graphify (graphify, RTK, caveman); docs/05-free-models.md#components (curator), docs/06-hermes.md (Hermes)",
+    "figure.caption": "docs/01-architecture.md#the-core-idea (routing), docs/01-architecture.md#token-economy-layer (graphify, RTK, caveman); docs/05-free-models.md#components (curator), docs/06-hermes.md (Hermes)",
     "figure.alt": "same as figure.caption",
     "kinds": "docs/01-architecture.md#the-core-idea (lead, native, agy, free), docs/01-architecture.md#token-economy-layer (token economy)",
     "run.stages": "illustrative flow, not measured: spec -> tasks -> parallel builders -> independent review -> commit on your ok; routing from docs/01-architecture.md#the-core-idea",
