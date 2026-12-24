@@ -37,6 +37,8 @@ except (OSError, ValueError):
     # no ranking file: no new candidates, but the current combo is still re-probed and kept healthy
     print("models.json missing or invalid next to curate.py; only re-checking the current combo", file=sys.stderr)
     _MODELS = {"families": [], "exclude": "$^"}
+SMALL = re.compile(r"(?<![\d.a])([1-9]|1[0-5])b(?![a-z])", re.I)  # up to 15b; "30b-a3b" is not small
+PACE = 3.2             # seconds per model (2 calls each): at most 38 requests a minute
 FAMILIES = [(pat, score) for pat, score in _MODELS["families"]]
 EXCLUDE = re.compile(_MODELS["exclude"], re.I)
 
@@ -134,6 +136,17 @@ def probe(model_id, key):
     return res
 
 
+def paced_probe(model_id, key):
+    t = time.time()
+    res = probe(model_id, key)
+    time.sleep(max(1.5, PACE - (time.time() - t)))
+    return res
+
+
+def is_healthy(p):
+    return p["ok"] and p["tools"] and p["latency"] is not None and p["latency"] <= MAX_LATENCY
+
+
 def read_combo(conn):
     row = conn.execute("SELECT models FROM combos WHERE name = ?", (COMBO,)).fetchone()
     return json.loads(row[0]) if row else None
@@ -165,20 +178,31 @@ def main():
     conn.close()
 
     probes, alert, unprobed = [], None, []
+
+    def spent():
+        return (now() - started).total_seconds() > BUDGET
+
     try:
-        ids, _ = candidates(current)
+        ids, listed = candidates(current)
         for mid in ids:
-            if (now() - started).total_seconds() > BUDGET:
+            if spent():
                 alert = f"time budget ({BUDGET // 60} min) spent; {len(ids) - len(probes)} models not probed"
                 left = {f"nvidia/{i}" for i in ids[len(probes):]}
                 unprobed = [m for m in current if m in left]
                 break
-            probes.append(probe(mid, key))
-            time.sleep(1.5)
+            probes.append(paced_probe(mid, key))
+        # the catalogue changes: when no known family passes, any other chat model that does the job will do.
+        # Without a ranking file (no FAMILIES) there is no filter either, so nothing new is tried.
+        if FAMILIES and not alert and not any(is_healthy(p) and rank(p["model"]) is not None for p in probes):
+            others = sorted(i for i in listed if i not in ids and rank(i) is None and not EXCLUDE.search(i) and not SMALL.search(i))
+            for mid in others[:MAX_PROBES]:
+                if spent():
+                    break
+                probes.append(paced_probe(mid, key))
     except Exception as e:  # noqa: BLE001
         alert = f"could not list/probe models: {str(e)[:160]}"
 
-    healthy = [p for p in probes if p["ok"] and p["tools"] and p["latency"] is not None and p["latency"] <= MAX_LATENCY]
+    healthy = [p for p in probes if is_healthy(p)]
     healthy.sort(key=lambda p: (rank(p["model"]) or 99, p["latency"]))
     # not probed is not unhealthy: those in the combo keep their slot, healthy ones fill the rest
     new = [p["model"] for p in healthy[:max(KEEP - len(unprobed), 0)]]
@@ -192,6 +216,8 @@ def main():
     elif new != current:
         write_combo(new)
         changed = True
+        if not alert and all(rank(m) is None for m in new):
+            alert = "no known model family passed; using models outside the list (update agentic-dev-stack)"
 
     # ranAt = when the result was written: the combo alert checks its age, so a slow run
     # must not look stale the moment it lands.

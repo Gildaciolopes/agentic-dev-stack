@@ -30,13 +30,13 @@ Worse: 9Router **does not skip to the next model on a 410/404**, only on rate li
 `scripts/model-curator/curate.py` (installed under `~/.local/share/agentic-dev-stack/model-curator/`):
 
 1. Fetches `https://integrate.api.nvidia.com/v1/models` (public).
-2. Filters candidates: drops embedding, rerank, safety, vision, nano and small models; accepts known good families (Nemotron Ultra, Kimi K2, GLM 5, DeepSeek V4, large Qwen 3.x, MiniMax M3, Mistral Large, GPT-OSS 120B, Llama 4).
-3. Probes up to 14 of them (two requests each, respecting the 40 req/min limit):
+2. Filters candidates: drops embedding, rerank, safety, vision, nano and small models; accepts known good families (the list is in `models.json`, next to the script: Nemotron 3, Kimi K2/K3, GLM 5, DeepSeek V4, Qwen 3/4, Step 5, MiniMax M3, Mistral Large, GPT-OSS 120B, Llama 4 and others).
+3. Probes up to 14 of them, plus those in the combo now (two requests each, paced below the 40 req/min limit):
    - `"Reply with exactly: OK"`: does it answer?
    - a request with a `get_time` tool: **does it call the tool?** (OpenCode does not work without tool calling)
    - maximum latency of 30 s or less
 4. Ranks by family (quality) and latency, then writes the **4 best** straight into 9Router's SQLite database (`~/.9router/db/data.sqlite`, table `combos`), after a backup (the last 20 are kept).
-5. If none pass, it **leaves the combo alone** and records an alert.
+5. If no known family passes, it probes up to 14 other chat models in the catalogue (small ones excluded) and says so in the alert when it uses them. If none pass either, it **leaves the combo alone** and records an alert, which `doctor` also shows.
 6. Writes `status.json` (result for every model) and `history.jsonl` (changes). Hermes notifies you in chat when the combo changes (routine `combo-alert`).
 
 Environment variables: `NINEROUTER_API_KEY` (otherwise read from `~/.config/opencode/opencode.json`), `CURATOR_COMBO` (default `free`), `CURATOR_STATE_DIR`.

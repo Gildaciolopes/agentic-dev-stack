@@ -1157,3 +1157,55 @@ test("add-project --refresh leaves a block with changed headings alone and says 
   assert.match(out, /AGENTS\.md: block left as it is, heading "## Agents and orchestration/);
   assert.match(text(proj, "AGENTS.md"), /my note/);
 });
+
+
+test("model filter: drops small and special models, keeps MoE names and the general super-vl", async () => {
+  const { rankModels } = await import("../lib/ninerouter.mjs");
+  const good = ["moonshotai/kimi-k3.1-pro", "qwen/qwen4-35b-a3b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3.5-lightning-30b-a3b", "poolside/laguna-xs-2.1"];
+  const bad = ["qwen/qwen3-8b", "qwen/qwen3-1b", "nvidia/nemotron-3.5-embed-8b", "nvidia/nemotron-3-nano-30b", "qwen/qwen3-vl-30b", "nvidia/llama-4-nemotron-safety-guard"];
+  assert.deepEqual(rankModels([...bad, ...good], 20).sort(), good.map((m) => `nvidia/${m}`).sort());
+});
+
+test("curator: when no known family passes it probes the rest of the catalogue; doctor reports a dead combo", async () => {
+  const { comboCheck } = await import("../lib/doctor.mjs");
+  const up = { up: true, nvidia: true, free: { name: "free" } };
+  assert.equal(comboCheck(up, { alert: null }).ok, true);
+  assert.deepEqual([comboCheck(up, { alert: "no healthy model passed; combo left unchanged" })].map((c) => [c.ok, c.fix, /no free model/.test(c.hint)]), [[false, undefined, true]]);
+  assert.deepEqual([comboCheck({ up: true, nvidia: true }).ok, comboCheck({ up: true, nvidia: true }).fix], [false, "combo"]);
+  assert.equal(comboCheck(null).ok, null);
+  const probed = (ok) => ({ alert: "time budget (11 min) spent; 1 models not probed", after: ["a", "b"], probes: [{ model: "a", ok: false }, { model: "b", ok, tools: ok, latency: 2 }] });
+  assert.deepEqual([comboCheck(up, probed(false)).ok, comboCheck(up, probed(true)).ok], [false, true], "all models of the combo failed, even if the run ended early");
+  if (!python) return;
+  const run = (healthy, { combo = ["nvidia/z/kimi-k2"], extra = "" } = {}) => {
+    const state = fs.mkdtempSync(path.join(os.tmpdir(), "ads-cur2-"));
+    pyRun(`import importlib.util,json,sqlite3,sys
+spec=importlib.util.spec_from_file_location("curate", sys.argv[1]); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+m.STATE_DIR=sys.argv[2]; m.DB=sys.argv[2]+"/db.sqlite"; m.time.sleep=lambda s: None
+c=sqlite3.connect(m.DB); c.execute("CREATE TABLE combos (name, models, updatedAt)")
+c.execute("INSERT INTO combos VALUES (?,?,?)", ("free", sys.argv[4], "")); c.commit(); c.close()
+m.router_key=lambda: "k"; m.http_json=lambda *a, **k: {"data":[{"id":i} for i in ["z/kimi-k2","z/brand-new","z/other-new-30b-a3b","z/embed-1","z/tiny-3b","z/gemma-12b"]]}
+${extra}
+good=json.loads(sys.argv[3]); seen=[]
+def probe(mid, key):
+    seen.append(mid); ok=mid in good
+    return {"model":"nvidia/"+mid,"ok":ok,"tools":ok,"latency":1.0 if ok else None,"error":None}
+m.probe=probe; m.main(); json.dump(seen, open(sys.argv[2]+"/seen.json","w"))`, path.join(REPO, "scripts", "model-curator", "curate.py"), state, JSON.stringify(healthy), JSON.stringify(combo));
+    const read = (f) => JSON.parse(fs.readFileSync(path.join(state, f), "utf8"));
+    return { ...read("status.json"), seen: read("seen.json") };
+  };
+  const other = run(["z/brand-new"]);
+  assert.deepEqual([other.seen, other.after], [["z/kimi-k2", "z/brand-new", "z/other-new-30b-a3b"], ["nvidia/z/brand-new"]]);
+  assert.match(other.alert, /outside the list/);
+  const known = run(["z/kimi-k2", "z/brand-new"]);
+  assert.deepEqual([known.seen, known.alert], [["z/kimi-k2"], null], "no second round when a known family works");
+  const refill = run(["z/brand-new", "z/other-new-30b-a3b"], { combo: ["nvidia/z/brand-new"] });
+  assert.deepEqual(refill.after, ["nvidia/z/brand-new", "nvidia/z/other-new-30b-a3b"], "a combo of outside models is refilled");
+  const same = run(["z/brand-new"], { combo: ["nvidia/z/brand-new"] });
+  assert.deepEqual([same.changed, same.alert], [false, null], "no alert on every run");
+  const noList = run(["z/brand-new", "z/embed-1"], { extra: 'm.FAMILIES=[]; m.EXCLUDE=m.re.compile("$^")' });
+  assert.deepEqual([noList.seen, noList.after], [["z/kimi-k2"], ["nvidia/z/kimi-k2"]], "no ranking file: nothing new is tried");
+  const late = run(["z/brand-new"], { extra: "m.BUDGET=-1" });
+  assert.deepEqual([late.seen, /time budget/.test(late.alert)], [[], true]);
+  const none = run([]);
+  assert.deepEqual([none.after, /^no healthy model/.test(none.alert)], [["nvidia/z/kimi-k2"], true]);
+});

@@ -6,9 +6,9 @@ name: site
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/site.yml", "docs/**", "CHANGELOG.md", "README.md"]
+    paths: ["site/**", ".github/workflows/site.yml", "docs/**", "CHANGELOG.md", "README*.md", "scripts/model-curator/models.json", "hooks/agent-model-guard.mjs"]
   pull_request:
-    paths: ["site/**", ".github/workflows/site.yml", "docs/**", "CHANGELOG.md", "README.md"]
+    paths: ["site/**", ".github/workflows/site.yml", "docs/**", "CHANGELOG.md", "README*.md", "scripts/model-curator/models.json", "hooks/agent-model-guard.mjs"]
   workflow_dispatch:
 
 permissions:
