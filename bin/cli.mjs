@@ -88,8 +88,8 @@ async function main() {
   if (a.yes) process.env.ADS_YES = "1";
   if (a.help) return console.log(HELP);
   if (!cmd && !interactive() && !a.yes && !process.env.ADS_ANSWERS) return console.log(HELP);
-  // whoever is on an older Node can still diagnose and uninstall
-  if (cmd !== "uninstall" && !(cmd === "doctor" && !a.fix)) requireNode();
+  // whoever is on an older Node can still diagnose and remove
+  if (cmd !== "uninstall" && !(cmd === "add-project" && a.remove) && !(cmd === "doctor" && !a.fix)) requireNode();
   if (!cmd || cmd === "setup") {
     return wizard({ version: VERSION, doctor });
   }

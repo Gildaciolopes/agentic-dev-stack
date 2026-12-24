@@ -1041,15 +1041,36 @@ test("minimum Node: old versions are refused, and code, installers and docs stat
   assert.throws(() => requireNode(`${MIN_NODE - 1}.9.0`), new RegExp(`Node ${MIN_NODE} or newer`));
   assert.doesNotThrow(() => requireNode(`${MIN_NODE}.0.0`));
   assert.doesNotThrow(() => requireNode());
-  const says = {
-    "README.md": /node-%E2%89%A5(\d+)/, "README.pt-BR.md": /node-%E2%89%A5(\d+)/, "CONTRIBUTING.md": /Node ≥ (\d+)/,
-    "install.sh": /Node\.js >= (\d+)/, "install.ps1": /Node\.js >= (\d+)/,
-    "docs/02-installation.md": /Node\.js >= (\d+)/, "docs/09-maintenance.md": /Node (\d+)\+/,
-    "docs/pt-BR/02-instalacao.md": /Node ≥ (\d+)/, "docs/pt-BR/09-manutencao.md": /Node (\d+)\+/,
-    "site/messages/en/landing-b.json": /Node (\d+) or newer/,
-  };
-  for (const [f, re] of Object.entries(says))
-    assert.equal(Number(fs.readFileSync(path.join(REPO, f), "utf8").match(re)?.[1]), MIN_NODE, f);
+  const files = ["README.md", "README.pt-BR.md", "CONTRIBUTING.md", "install.sh", "install.ps1"];
+  for (const dir of ["docs", "templates", path.join("site", "messages")])
+    for (const f of fs.readdirSync(path.join(REPO, dir), { recursive: true })) if (/\.(md|json)$/.test(f)) files.push(path.join(dir, f));
+  let mentions = 0;
+  for (const f of files) {
+    for (const m of fs.readFileSync(path.join(REPO, f), "utf8").matchAll(/(?:Node(?:\.js)? ?(?:≥|>=) ?|node-%E2%89%A5)(\d+)|Node(?:\.js)? (\d+)(?=\+| or newer| ou mais)/g)) {
+      mentions++;
+      assert.equal(Number(m[1] || m[2]), MIN_NODE, `${f}: ${m[0]}`);
+    }
+  }
+  assert.ok(mentions >= 10, `only ${mentions} mentions found`);
   const matrix = fs.readFileSync(path.join(REPO, ".github", "workflows", "ci.yml"), "utf8").match(/node: \[([\d, ]+)\]/)[1].split(",").map(Number);
   assert.equal(Math.min(...matrix), MIN_NODE, "CI tests the minimum");
+});
+
+test("an older Node cannot install or wire anything, but can diagnose and remove", () => {
+  const fake = "data:text/javascript," + encodeURIComponent('Object.defineProperty(process, "versions", { value: { ...process.versions, node: "20.9.0" } })');
+  const old = (h, ...args) => spawnSync(process.execPath, ["--import", fake, path.join(REPO, "bin", "cli.mjs"), ...args],
+    { encoding: "utf8", env: { ...process.env, ADS_HOME: h, ADS_SKIP_INSTALLS: "1", ADS_ANSWERS: "" } });
+  const h = freshHome(), proj = repoIn(path.join(h, "projects"), "a");
+  const before = fs.readdirSync(h, { recursive: true }).length;
+  for (const args of [["setup", "--yes"], ["new", "x"], ["install", "--core"], ["add-project", proj], ["doctor", "--fix"]]) {
+    const r = old(h, ...args);
+    assert.equal(r.status, 1, args.join(" ") + r.stdout);
+    assert.match(r.stderr, /or newer is required \(this is 20\.9\.0\)/, args.join(" "));
+  }
+  assert.equal(fs.readdirSync(h, { recursive: true }).length, before, "nothing written");
+  for (const args of [["--version"], ["--help"], ["uninstall", "--dry-run"], ["add-project", proj, "--remove"], ["doctor"]]) {
+    const r = old(h, ...args);
+    assert.equal(r.status, 0, args.join(" ") + r.stderr);
+  }
+  assert.match(old(h, "doctor").stdout, /✗ Node \d+ or newer \(this is 20\.9\.0\)/);
 });
