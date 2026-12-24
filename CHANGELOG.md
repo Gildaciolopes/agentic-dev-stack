@@ -11,6 +11,7 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 - Website in `site/` (Next.js): landing page with an interactive architecture diagram, docs and changelog rendered from this repo, `llms.txt`. It is not part of the npm package, and its own workflow (`.github/workflows/site.yml`) runs only when the site, docs or README change.
 
 ### Changed
+- **Node 22 is now the minimum** (18 and 20 are past end of life). On an older Node the CLI stops with a clear message; `doctor` and `uninstall` still run.
 - Shorter, condition-based wording in the `builder`/`reviewer`/`scout` agents, the global block ("delegate when it pays") and the project block. An existing global block is not rewritten; project blocks update with `add-project --refresh`.
 - `add-project --refresh` keeps the content of the Gates and Natural parallel units sections, and moves text found right after the BEGIN marker above the block instead of dropping it.
 - rtk no longer filters `git diff`, `git show` and `gh pr diff` (the filtered diff hides deleted lines).

@@ -3,7 +3,7 @@
 [![CI](https://github.com/Gildaciolopes/agentic-dev-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/Gildaciolopes/agentic-dev-stack/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/agentic-dev-stack)](https://www.npmjs.com/package/agentic-dev-stack)
 ![platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-informational)
-![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
+![node](https://img.shields.io/badge/node-%E2%89%A522-339933)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 > **Stop running one AI agent at a time.** This is a production-ready setup for Claude Code:

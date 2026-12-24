@@ -35,7 +35,7 @@ Novidades: [CHANGELOG.md](../../CHANGELOG.md). O `--refresh` reescreve só o tex
 
 ## Levar para outro PC
 
-Em qualquer SO, com Node 18+ e Claude Code instalados:
+Em qualquer SO, com Node 22+ e Claude Code instalados:
 ```bash
 npx agentic-dev-stack install --all
 # a config é criada em ~/.config/agentic-dev-stack/stack.env: copie a do PC antigo antes, se quiser

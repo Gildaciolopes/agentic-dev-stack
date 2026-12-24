@@ -4,7 +4,7 @@
 param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $Rest)
 $ErrorActionPreference = "Stop"
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-  Write-Error "Node.js >= 18 is required: winget install OpenJS.NodeJS.LTS"
+  Write-Error "Node.js >= 22 is required: winget install OpenJS.NodeJS.LTS"
   exit 1
 }
 $cli = Join-Path $PSScriptRoot "bin/cli.mjs"

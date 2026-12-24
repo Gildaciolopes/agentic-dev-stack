@@ -3,7 +3,7 @@
 [![CI](https://github.com/Gildaciolopes/agentic-dev-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/Gildaciolopes/agentic-dev-stack/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/agentic-dev-stack)](https://www.npmjs.com/package/agentic-dev-stack)
 ![plataformas](https://img.shields.io/badge/plataforma-macOS%20%7C%20Linux%20%7C%20Windows-informational)
-![node](https://img.shields.io/badge/node-%E2%89%A518-339933)
+![node](https://img.shields.io/badge/node-%E2%89%A522-339933)
 [![licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
 > **Pare de usar um agente de IA por vez.** Um setup pronto para o Claude Code:

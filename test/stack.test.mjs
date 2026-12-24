@@ -1035,3 +1035,21 @@ test("rtk config: quoted table headers bound [hooks]; [\"hooks\"] is not duplica
   }
   for (const odd of ["[[hooks]]\n", '"hooks".exclude_commands = []\n', '[a]\nb = """\n[hooks]\n"""\n']) assert.equal(addRtkExcludes(odd), null, odd);
 });
+
+test("minimum Node: old versions are refused, and code, installers and docs state the same number", async () => {
+  const { MIN_NODE, requireNode } = await import("../lib/util.mjs");
+  assert.throws(() => requireNode(`${MIN_NODE - 1}.9.0`), new RegExp(`Node ${MIN_NODE} or newer`));
+  assert.doesNotThrow(() => requireNode(`${MIN_NODE}.0.0`));
+  assert.doesNotThrow(() => requireNode());
+  const says = {
+    "README.md": /node-%E2%89%A5(\d+)/, "README.pt-BR.md": /node-%E2%89%A5(\d+)/, "CONTRIBUTING.md": /Node ≥ (\d+)/,
+    "install.sh": /Node\.js >= (\d+)/, "install.ps1": /Node\.js >= (\d+)/,
+    "docs/02-installation.md": /Node\.js >= (\d+)/, "docs/09-maintenance.md": /Node (\d+)\+/,
+    "docs/pt-BR/02-instalacao.md": /Node ≥ (\d+)/, "docs/pt-BR/09-manutencao.md": /Node (\d+)\+/,
+    "site/messages/en/landing-b.json": /Node (\d+) or newer/,
+  };
+  for (const [f, re] of Object.entries(says))
+    assert.equal(Number(fs.readFileSync(path.join(REPO, f), "utf8").match(re)?.[1]), MIN_NODE, f);
+  const matrix = fs.readFileSync(path.join(REPO, ".github", "workflows", "ci.yml"), "utf8").match(/node: \[([\d, ]+)\]/)[1].split(",").map(Number);
+  assert.equal(Math.min(...matrix), MIN_NODE, "CI tests the minimum");
+});

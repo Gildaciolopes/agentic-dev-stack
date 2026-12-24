@@ -8,7 +8,7 @@ The installer is a cross-platform, zero-dependency Node CLI. It is idempotent: r
 
 | Item | macOS | Linux (Debian/Ubuntu) | Windows |
 |---|---|---|---|
-| Node.js >= 18 | `brew install node` | `sudo apt install nodejs npm` (or nvm / NodeSource for a recent version) | `winget install OpenJS.NodeJS.LTS` |
+| Node.js >= 22 | `brew install node` | nvm or NodeSource (the distro package is often older than 22) | `winget install OpenJS.NodeJS.LTS` |
 | git | `brew install git` | `sudo apt install git` | `winget install Git.Git` |
 | Python >= 3.9 (alethe, curator, digest) | `brew install python` | `sudo apt install python3` | `winget install Python.Python.3.12` |
 | Claude Code, logged in | `brew install --cask claude-code`, then `claude` | install per the Claude Code docs, then `claude` | install per the Claude Code docs, then `claude` |

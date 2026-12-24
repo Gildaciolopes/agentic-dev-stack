@@ -4,7 +4,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/Gildaciolopes/agentic-dev-stack/main/install.sh | sh -s -- --all
 set -eu
 if ! command -v node >/dev/null 2>&1; then
-  echo "Node.js >= 18 is required: https://nodejs.org (or: brew install node / apt install nodejs)" >&2
+  echo "Node.js >= 22 is required: https://nodejs.org (or: brew install node / apt install nodejs)" >&2
   exit 1
 fi
 DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd || echo "")"

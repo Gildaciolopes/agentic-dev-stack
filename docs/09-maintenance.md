@@ -38,7 +38,7 @@ Release notes: [CHANGELOG.md](../CHANGELOG.md). `--refresh` rewrites only the te
 
 ## Move to another PC
 
-On any OS, with Node 18+ and Claude Code installed:
+On any OS, with Node 22+ and Claude Code installed:
 ```bash
 npx agentic-dev-stack install --all
 # the config is created at ~/.config/agentic-dev-stack/stack.env: copy the old one over first if you want
