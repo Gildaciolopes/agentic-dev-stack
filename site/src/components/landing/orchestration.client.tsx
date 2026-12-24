@@ -11,7 +11,7 @@ export function AgentTabs({ agents, labels, code }: { agents: Agent[]; labels: L
   const [value, setValue] = useState(agents[0].id);
   const agent = agents.find((a) => a.id === value) ?? agents[0];
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <div className="overflow-x-auto pb-1">
         <PillTabs label={labels.tabs} value={value} onChange={setValue} tabs={agents.map((a) => ({ value: a.id, label: a.id }))} />
       </div>

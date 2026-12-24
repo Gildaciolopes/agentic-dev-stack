@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import { MorphLoader } from "@/components/fluid/morph-loader/MorphLoader";
 
 /**
- * Check names exactly as printed by `doctor` (lib/doctor.mjs:24-46).
- * `off` mirrors a default install: Codex is off unless WITH_CODEX=1 (lib/doctor.mjs:38).
+ * Check names exactly as printed by `doctor` (lib/doctor.mjs).
+ * `off` mirrors a default install: Codex is off unless WITH_CODEX=1 (lib/doctor.mjs).
  */
 const CHECKS: { name: string; off?: boolean }[] = [
   { name: "Claude Code" },

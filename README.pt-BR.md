@@ -189,6 +189,9 @@ Sim, para o core, os workers, a orquestração e os agendamentos (PowerShell, Ag
 **Ele apaga ou sobrescreve os meus arquivos?**
 Não. Ele só anexa blocos entre marcadores `BEGIN/END`, mescla configs JSON e faz backup de todo arquivo que edita em `~/.local/share/agentic-dev-stack/backups/`. O `uninstall` e o `add-project --remove` tiram só esses blocos e entradas.
 
+**Dá para usar num repositório compartilhado com um time?**
+Sim. O `npx agentic-dev-stack add-project <pasta> --local` mantém todo arquivo que cria ou altera fora do versionamento, pelo `.git/info/exclude`, e não mexe em `CLAUDE.md` ou `AGENTS.md` já versionado.
+
 **É seguro?**
 - As peças de terceiros foram auditadas e fixadas numa versão revisada.
 - O worker grátis é bloqueado no kernel de ler segredos.

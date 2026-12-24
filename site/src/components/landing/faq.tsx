@@ -12,7 +12,7 @@ function plain(s: string) {
   return s.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`([^`]+)`/g, "$1");
 }
 
-/** Plain strings for FAQPage JSON-LD. Wording is the README FAQ (README.md:159-193). */
+/** Plain strings for FAQPage JSON-LD. Wording is the README FAQ (README.md, "FAQ"). */
 export const faqItems: { question: string; answer: string }[] = (messages.faq.items as QA[]).map((i) => ({
   question: i.question,
   answer: plain(i.answer),

@@ -1,24 +1,11 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { getTranslations } from "next-intl/server";
 import { CodeWindow } from "@/components/ui/code-window";
 import { SectionHeader } from "@/components/ui/section-header";
+import { hookExcerpt } from "@/lib/hook-excerpt";
 import { Lanes } from "./lanes.client";
 import { AgentTabs } from "./orchestration.client";
 
 const IDS = ["scout", "builder", "reviewer", "agy", "opencode-safe", "codex"] as const;
-
-/** The real decision logic of the hook (10 lines), read from the repo at build time so it never drifts. */
-async function hookExcerpt(): Promise<string> {
-  try {
-    const src = await readFile(path.join(process.cwd(), "..", "hooks", "agent-model-guard.mjs"), "utf8");
-    const lines = src.split("\n");
-    const start = lines.findIndex((l) => l.startsWith("export function decide"));
-    return start < 0 ? "" : lines.slice(start, start + 10).join("\n");
-  } catch {
-    return "";
-  }
-}
 
 export async function PillarOrchestration() {
   const t = await getTranslations("landing-a.orchestration");

@@ -189,6 +189,9 @@ Yes for the core, workers, orchestration and schedules (PowerShell, Task Schedul
 **Will it delete or overwrite my files?**
 No. It only appends blocks between `BEGIN/END` markers, merges JSON settings, and backs up every file it edits to `~/.local/share/agentic-dev-stack/backups/`. `uninstall` and `add-project --remove` take out only those blocks and entries.
 
+**Can I use it in a repository shared with a team?**
+Yes. `npx agentic-dev-stack add-project <dir> --local` keeps every file it creates or changes out of version control, through `.git/info/exclude`, and leaves a tracked `CLAUDE.md` or `AGENTS.md` alone.
+
 **Is it safe?**
 - Third-party pieces were audited and pinned to a reviewed version.
 - The free worker is blocked from reading secrets at the kernel level.

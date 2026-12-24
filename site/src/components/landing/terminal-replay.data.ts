@@ -1,7 +1,7 @@
 /**
  * Wizard transcript. Product output, not marketing copy, so it lives next to the player rather than in messages.
  * Script: docs/assets/demo/demo.html (wizardScene, the source of demo.gif).
- * Prompts and option labels: lib/i18n.mjs:8-63. Doctor check names: lib/doctor.mjs:24-46.
+ * Prompts and option labels: lib/i18n.mjs. Doctor check names: lib/doctor.mjs.
  */
 export type Cls = "p" | "g" | "d" | "y" | "k" | "h" | "c";
 export type Seg = string | readonly [Cls, string];
@@ -90,7 +90,7 @@ const banner: Line[] = [
   [""],
 ];
 
-/** doctor output on a default install (lib/doctor.mjs:24-46); Codex is off by default. */
+/** doctor output on a default install (lib/doctor.mjs); Codex is off by default. */
 const DOCTOR_NAMES: [string, boolean?][] = [
   ["Claude Code"],
   ["RTK"],

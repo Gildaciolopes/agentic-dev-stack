@@ -8,7 +8,7 @@ import { TokenBars } from "./tokens.client";
 type Row = { month: string; commands: string; tokens: string; saved: string; pct: number; short: string };
 type Tool = { name: string; what: string; body: string };
 
-/** README.md:55-58 */
+/** README.md, "Measured, not promised" */
 const CODE = `rtk gain --monthly                                                  # shell output savings
 python3 -I ~/.agents/skills/alethe/scripts/orchestrate.py report    # per-run cost, models and providers`;
 
