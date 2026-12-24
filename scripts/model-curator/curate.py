@@ -134,6 +134,10 @@ def probe(model_id, key):
     return res
 
 
+def is_healthy(p):
+    return p["ok"] and p["tools"] and p["latency"] is not None and p["latency"] <= MAX_LATENCY
+
+
 def read_combo(conn):
     row = conn.execute("SELECT models FROM combos WHERE name = ?", (COMBO,)).fetchone()
     return json.loads(row[0]) if row else None
@@ -166,7 +170,7 @@ def main():
 
     probes, alert, unprobed = [], None, []
     try:
-        ids, _ = candidates(current)
+        ids, listed = candidates(current)
         for mid in ids:
             if (now() - started).total_seconds() > BUDGET:
                 alert = f"time budget ({BUDGET // 60} min) spent; {len(ids) - len(probes)} models not probed"
@@ -175,10 +179,20 @@ def main():
                 break
             probes.append(probe(mid, key))
             time.sleep(1.5)
+        # the catalogue changes: when no known family passes, any other chat model that does the job will do
+        if not alert and not any(is_healthy(p) for p in probes):
+            others = sorted(i for i in listed if i not in ids and rank(i) is None and not EXCLUDE.search(i))
+            for mid in others[:MAX_PROBES]:
+                if (now() - started).total_seconds() > BUDGET:
+                    break
+                probes.append(probe(mid, key))
+                time.sleep(1.5)
+            if any(is_healthy(p) for p in probes):
+                alert = "no known model family passed; using models outside the list (update agentic-dev-stack)"
     except Exception as e:  # noqa: BLE001
         alert = f"could not list/probe models: {str(e)[:160]}"
 
-    healthy = [p for p in probes if p["ok"] and p["tools"] and p["latency"] is not None and p["latency"] <= MAX_LATENCY]
+    healthy = [p for p in probes if is_healthy(p)]
     healthy.sort(key=lambda p: (rank(p["model"]) or 99, p["latency"]))
     # not probed is not unhealthy: those in the combo keep their slot, healthy ones fill the rest
     new = [p["model"] for p in healthy[:max(KEEP - len(unprobed), 0)]]
