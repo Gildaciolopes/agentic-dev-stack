@@ -14,7 +14,7 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 - Shorter, condition-based wording in the `builder`/`reviewer`/`scout` agents, the global block ("delegate when it pays") and the project block. An existing global block is not rewritten; project blocks update with `add-project --refresh`.
 - `add-project --refresh` keeps the content of the Gates and Natural parallel units sections, and moves text found right after the BEGIN marker above the block instead of dropping it.
 - rtk no longer filters `git diff`, `git show` and `gh pr diff` (the filtered diff hides deleted lines).
-- Pins: Spec Kit v1.5.1, RTK v1.4.0, caveman v5.1.0, graphify 0.9.131, 9Router 0.6.3. In caveman 5, `ultracave` is its own skill that only the config or the user can turn on; `defaultMode` keeps working.
+- Pins: Spec Kit v1.5.1, RTK v1.4.0, caveman v5.1.0, graphify 0.9.132, 9Router 0.6.3. In caveman 5, `ultracave` is its own skill that only the config or the user can turn on; `defaultMode` keeps working.
 - CI runs on Node 22 and 24 (Node 20 reached end of life in April 2026); GitHub Actions bumped to `checkout@v7`, `setup-node@v7`, `setup-python@v7`, which run on Node 24.
 
 ### Fixed

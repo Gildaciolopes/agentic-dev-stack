@@ -3,6 +3,6 @@
   "speckit": { "version": "v1.5.1", "source": "github-tags", "repo": "github/spec-kit" },
   "rtk": { "version": "v1.4.0", "source": "github-tags", "repo": "rtk-ai/rtk" },
   "caveman": { "version": "v5.1.0", "source": "github-tags", "repo": "JuliusBrussee/caveman" },
-  "graphify": { "version": "0.9.131", "source": "pypi", "package": "graphifyy" },
+  "graphify": { "version": "0.9.132", "source": "pypi", "package": "graphifyy" },
   "ninerouter": { "version": "0.6.3", "source": "npm", "package": "9router" }
 }
