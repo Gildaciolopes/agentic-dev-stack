@@ -41,16 +41,20 @@ npx agentic-dev-stack
 
 ## Medido, não prometido
 
-Números reais da máquina do autor, direto do `rtk gain --monthly` (24.431 comandos de shell rodados pelos agentes):
+Números reais da máquina do autor, direto do `rtk gain --monthly` (47.757 comandos de shell rodados pelos agentes):
 
 | Mês | Comandos | Tokens que não entraram no contexto | Economia |
 |---|---:|---:|---:|
 | 2026-09 | 10.215 | 330K | 11,9% |
 | 2026-10 | 10.898 | 686K | 14,1% |
-| 2026-11 (stack montado no início do mês, parcial) | 3.318 | 261K | **24,2%** |
-| **Total** | **24.431** | **1,3M** | **14,6%** |
+| 2026-11 (stack montado no início do mês) | 26.644 | 1,7M | **28,3%** |
+| **Total** | **47.757** | **2,7M** | **20,0%** |
 
-É um dev e uma carga de trabalho, e novembro está pela metade: leia como tendência, não como benchmark. A economia da delegação (subagentes, alethe) e do caveman ainda não está medida aqui. Meça a sua depois de 1–2 semanas:
+É um dev e uma carga de trabalho: leia como tendência, não como benchmark. O RTK guarda cerca de 90 dias de histórico, então a linha de setembro é a registrada em novembro.
+
+O caveman foi medido à parte, num teste pequeno: com `ultracave` (caveman 5.1), as respostas usaram **29% menos tokens visíveis** que sem estilo nenhum (589 contra 827, em média), sem perda mensurável de compreensão. Foi um modelo só (Claude Opus 5.6) e 4 textos, 3 respostas de cada ([método](https://github.com/Gildaciolopes/claude-caveman-ultra#measured)). O padrão do wizard é o modo `caveman`, mais leve, que não foi medido. A economia da delegação (subagentes, alethe) ainda não está medida aqui.
+
+Meça a sua depois de 1–2 semanas:
 
 ```bash
 rtk gain --monthly                                                  # economia na saída do shell

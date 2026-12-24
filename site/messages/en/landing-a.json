@@ -144,24 +144,24 @@
     "index": "04",
     "label": "Token economy",
     "title": "Measured,\nnot promised.",
-    "intro": "Real numbers from the author's machine, straight from rtk gain --monthly (24,431 shell commands run by agents).",
+    "intro": "Real numbers from the author's machine, straight from rtk gain --monthly (47,757 shell commands run by agents).",
     "tableCaption": "Shell output savings by month",
     "cols": ["Month", "Commands", "Tokens kept out of context", "Saved"],
     "barsLabel": "Share of shell output tokens saved, by month, on a 0 to 30 percent scale",
     "rows": [
       { "month": "2026-09", "commands": "10,215", "tokens": "330K", "saved": "11.9%", "pct": 11.9, "short": "2026-09" },
       { "month": "2026-10", "commands": "10,898", "tokens": "686K", "saved": "14.1%", "pct": 14.1, "short": "2026-10" },
-      { "month": "2026-11 (stack set up early in the month, partial)", "commands": "3,318", "tokens": "261K", "saved": "24.2%", "pct": 24.2, "short": "2026-11" },
-      { "month": "Total", "commands": "24,431", "tokens": "1.3M", "saved": "14.6%", "pct": 14.6, "short": "Total" }
+      { "month": "2026-11 (stack set up early in the month)", "commands": "26,644", "tokens": "1.7M", "saved": "28.3%", "pct": 28.3, "short": "2026-11" },
+      { "month": "Total", "commands": "47,757", "tokens": "2.7M", "saved": "20.0%", "pct": 20, "short": "Total" }
     ],
-    "footnote": "That is one developer and one workload, and November is a partial month, so read it as a trend, not a benchmark. Savings from delegation (subagents, alethe) and caveman are not measured here yet. Measure your own after a week or two.",
+    "footnote": "That is one developer and one workload, so read it as a trend, not a benchmark. RTK keeps about 90 days of history, so the September row is the one recorded in November. Savings from delegation (subagents, alethe) are not measured here yet. Measure your own after a week or two.",
     "codeFile": "terminal",
     "copy": "Copy",
     "copied": "Copied",
     "cardsLabel": "Three tools that cut tokens",
     "cards": [
       { "name": "RTK", "what": "Shell output tokens", "body": "A transparent hook rewrites git status into rtk git status and compresses output (git, ls, tests, docker) before the model sees it. Realistic savings are 15-30% of input tokens, not magic." },
-      { "name": "caveman", "what": "Output tokens and context re-read", "body": "Makes replies short. That cuts output tokens and, because every turn re-reads the history, the context too. Only replies to you: code, commit messages and PR text stay normal." },
+      { "name": "caveman", "what": "Output tokens and context re-read", "body": "Makes replies short. That cuts output tokens and, because every turn re-reads the history, the context too. Only replies to you: code, commit messages and PR text stay normal. In a small test (one model, 4 write-ups, 3 replies each), the ultracave mode used 29% fewer visible tokens than no style, with no measurable loss of comprehension." },
       { "name": "graphify", "what": "Reading tokens", "body": "A knowledge graph of the codebase lives in graphify-out/. Ask it first, so there is no blind grep or file dump." }
     ]
   },

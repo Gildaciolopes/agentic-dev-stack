@@ -39,7 +39,7 @@ export function TokenFunnelPoster() {
       </div>
       <figcaption className="mt-4 text-sm text-muted-foreground">
         <p>
-          <strong className="text-foreground">{t("stageRtk")}</strong> {t("rtkMeasured")}. <strong className="text-foreground">{t("stageCaveman")}</strong> {t("notMeasured")}.{" "}
+          <strong className="text-foreground">{t("stageRtk")}</strong> {t("rtkMeasured")}. <strong className="text-foreground">{t("stageCaveman")}</strong> {t("cavemanMeasured")}.{" "}
           <strong className="text-foreground">{t("stageGraphify")}</strong> {t("notMeasured")}.
         </p>
         <p className="mt-2">{t("sourceMeasured")}</p>
